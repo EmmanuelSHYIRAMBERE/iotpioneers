@@ -37,8 +37,14 @@ export interface AnimatedChartProps {
    * when this turns true a trace runs along each line once and fades (audit follow-up 4).
    */
   drawn: boolean;
-  /** Skip draw and shift animations (reduced motion). */
+  /** Skip the draw animations tied to the story and range changes (reduced motion). */
   instant?: boolean;
+  /**
+   * Animate each new live reading: the lines slide left by one step and a short trace draws the
+   * newest segment in. Defaults to `!instant`; the dashboard keeps it on under the system's
+   * reduced motion setting, where the live data has a visible pause button.
+   */
+  liveMotion?: boolean;
   /** Changes when the range changes, so a new range redraws instead of shifting. */
   rangeKey: string;
   className?: string;
@@ -88,26 +94,43 @@ function Swatch({ color, dashed }: { color: string; dashed: boolean }) {
   );
 }
 
-function pathFor(readings: readonly SensorReading[]): string {
-  if (readings.length < 2) return "";
+/**
+ * SVG path through the readings from index `from` to `to` (inclusive), scaled to the whole
+ * series, so a part lines up exactly with the full line.
+ */
+function pathFor(readings: readonly SensorReading[], from = 0, to = readings.length - 1): string {
+  if (readings.length < 2 || to - from < 1) return "";
   const y = scaleY(readings);
   const step = VIEW_W / (readings.length - 1);
   return readings
-    .map(
-      (reading, index) =>
-        `${index === 0 ? "M" : "L"}${(index * step).toFixed(2)} ${y(reading.value).toFixed(2)}`,
-    )
+    .slice(from, to + 1)
+    .map((reading, offset) => {
+      const index = from + offset;
+      return `${offset === 0 ? "M" : "L"}${(index * step).toFixed(2)} ${y(reading.value).toFixed(2)}`;
+    })
     .join(" ");
+}
+
+/**
+ * Decimals for the y axis labels: as few as keep the three gridline values distinct (a
+ * temperature range of a degree or two needs one decimal; humidity needs none).
+ */
+function axisDecimals(readings: readonly SensorReading[]): number {
+  const spacing = Math.abs(valueAt(readings, GRID[0]) - valueAt(readings, GRID[1]));
+  if (spacing >= 1) return 0;
+  if (spacing >= 0.1) return 1;
+  return 2;
 }
 
 /** Y axis labels at the three gridlines, in the series colour's unit (decorative; the slider and
  * summary carry the values for assistive technology). */
 function YAxis({ series, side }: { series: ChartSeries; side: "left" | "right" }) {
+  const decimals = axisDecimals(series.readings);
   return (
     <div
       aria-hidden="true"
       className={cn(
-        "tabular tabular relative w-11 shrink-0 font-sans text-small text-fg-muted",
+        "tabular relative w-12 shrink-0 font-sans text-small text-fg-muted",
         side === "left" ? "pr-1.5 text-right" : "pl-1.5 text-left",
       )}
     >
@@ -117,7 +140,7 @@ function YAxis({ series, side }: { series: ChartSeries; side: "left" | "right" }
           className="absolute inset-x-0 -translate-y-1/2 whitespace-nowrap"
           style={{ top: `${String(fraction * 100)}%` }}
         >
-          {valueAt(series.readings, fraction).toFixed(0)}
+          {valueAt(series.readings, fraction).toFixed(decimals)}
           {series.unit}
         </span>
       ))}
@@ -131,6 +154,7 @@ export function AnimatedChart({
   summary,
   drawn,
   instant = false,
+  liveMotion = !instant,
   rangeKey,
   className,
 }: AnimatedChartProps) {
@@ -140,20 +164,27 @@ export function AnimatedChart({
   const [active, setActive] = useState<number | null>(null);
   const reference = series[0]?.readings ?? [];
   const pointCount = reference.length;
+  const firstTimestamp = reference[0]?.timestamp;
   const lastTimestamp = reference[pointCount - 1]?.timestamp ?? 0;
   const previous = useRef({ lastTimestamp, rangeKey });
 
   const paths = useMemo(
-    () => series.map((item) => ({ ...item, d: pathFor(item.readings) })),
+    () =>
+      series.map((item) => ({
+        ...item,
+        d: pathFor(item.readings),
+        head: pathFor(item.readings, item.readings.length - 2),
+      })),
     [series],
   );
 
-  // A new live point: the line moves left by one step over 600ms.
+  // A new live point: the line moves left by one step (the head trace below draws the newest
+  // segment in at the same time).
   useEffect(() => {
     const prev = previous.current;
     previous.current = { lastTimestamp, rangeKey };
     const group = shiftRef.current;
-    if (!group || instant || prev.rangeKey !== rangeKey || prev.lastTimestamp === lastTimestamp)
+    if (!group || !liveMotion || prev.rangeKey !== rangeKey || prev.lastTimestamp === lastTimestamp)
       return;
     const step = VIEW_W / Math.max(1, pointCount - 1);
     const controls = animate(
@@ -164,7 +195,7 @@ export function AnimatedChart({
     return () => {
       controls.stop();
     };
-  }, [lastTimestamp, rangeKey, pointCount, instant]);
+  }, [lastTimestamp, rangeKey, pointCount, liveMotion]);
 
   const indexFromPointer = (event: PointerEvent<HTMLDivElement>): number => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -303,6 +334,29 @@ export function AnimatedChart({
                         ease: ease.out,
                       }}
                     />
+                    {/* Live head: a short glow draws the newest segment in and fades, once per
+                        reading (keyed by its time), so the chart reads as live. */}
+                    {liveMotion && item.head ? (
+                      <motion.path
+                        key={`head-${String(lastTimestamp)}`}
+                        d={item.head}
+                        fill="none"
+                        stroke={item.color}
+                        strokeWidth="4"
+                        strokeLinejoin="round"
+                        strokeLinecap="round"
+                        vectorEffect="non-scaling-stroke"
+                        initial={{ pathLength: 0, opacity: 0.55 }}
+                        animate={{ pathLength: 1, opacity: [0.55, 0.55, 0] }}
+                        transition={{
+                          pathLength: { duration: s(timing.chartDraw), ease: ease.out },
+                          opacity: {
+                            duration: s(timing.chartDraw + timing.dataTween),
+                            times: [0, 0.6, 1],
+                          },
+                        }}
+                      />
+                    ) : null}
                     {drawn && !instant ? (
                       <motion.path
                         key={`trace-${rangeKey}`}
@@ -388,21 +442,23 @@ export function AnimatedChart({
         </div>
         {axisRight ? <YAxis series={axisRight} side="right" /> : null}
       </div>
+      {/* Time axis: the first, middle and last reading times (UTC). Readings are evenly spaced,
+          so the middle label is the exact time at the centre of the plot. */}
       <div
         aria-hidden="true"
         className={cn(
           "tabular mt-2 flex justify-between font-sans text-small text-fg-muted",
-          axisLeft && "pl-11",
-          axisRight && "pr-11",
+          axisLeft && "pl-12",
+          axisRight && "pr-12",
         )}
       >
-        <span>{reference[0] ? formatClock(reference[0].timestamp) : ""}</span>
+        <span>{firstTimestamp !== undefined ? formatClock(firstTimestamp) : ""}</span>
         <span>
-          {reference[Math.floor(pointCount / 2)]
-            ? formatClock(reference[Math.floor(pointCount / 2)]?.timestamp ?? 0)
+          {firstTimestamp !== undefined && pointCount > 2
+            ? formatClock((firstTimestamp + lastTimestamp) / 2)
             : ""}
         </span>
-        <span>{reference[pointCount - 1] ? formatClock(lastTimestamp) : ""}</span>
+        <span>{pointCount > 1 ? formatClock(lastTimestamp) : ""}</span>
       </div>
     </figure>
   );

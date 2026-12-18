@@ -16,18 +16,19 @@ export interface DeviceListProps {
   className?: string;
 }
 
+/** The status as words and a dot; it never shrinks or wraps, so "Offline" is never clipped. */
 function StatusPill({ status }: { status: DeviceStatus }) {
   switch (status) {
     case "online":
       return (
-        <span className="tabular inline-flex items-center gap-1.5 rounded-full border border-success/30 px-2 py-0.5 font-sans text-small text-success">
+        <span className="tabular inline-flex shrink-0 items-center gap-1.5 rounded-full border border-success/30 px-2 py-0.5 font-sans text-small whitespace-nowrap text-success">
           <span aria-hidden="true" className="size-1.5 rounded-full bg-success" />
           Online
         </span>
       );
     case "connecting":
       return (
-        <span className="tabular inline-flex items-center gap-1.5 rounded-full border border-warning/30 px-2 py-0.5 font-sans text-small text-warning">
+        <span className="tabular inline-flex shrink-0 items-center gap-1.5 rounded-full border border-warning/30 px-2 py-0.5 font-sans text-small whitespace-nowrap text-warning">
           <span
             aria-hidden="true"
             className="motion-loop size-2.5 animate-spin-ring rounded-full border-[1.5px] border-warning border-t-transparent"
@@ -37,7 +38,7 @@ function StatusPill({ status }: { status: DeviceStatus }) {
       );
     case "offline":
       return (
-        <span className="tabular inline-flex items-center gap-1.5 rounded-full border border-error/30 px-2 py-0.5 font-sans text-small text-error">
+        <span className="tabular inline-flex shrink-0 items-center gap-1.5 rounded-full border border-error/30 px-2 py-0.5 font-sans text-small whitespace-nowrap text-error">
           <span aria-hidden="true" className="size-1.5 rounded-full bg-error" />
           Offline
         </span>

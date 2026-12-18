@@ -4,6 +4,7 @@ import { AnimatedButton } from "@/components/ui/AnimatedButton";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { VerifyMarker } from "@/components/ui/VerifyMarker";
+import { AmbientNetwork } from "@/components/visuals/AmbientNetwork";
 
 /**
  * "Show me proof": IoTDataHub on a dark product stage. The stage is a `.theme-dark` region, navy in
@@ -13,13 +14,19 @@ import { VerifyMarker } from "@/components/ui/VerifyMarker";
  *
  * Inside: the heading, ownership line, lead, protocol tag and CTA on the left; the scroll-driven
  * story below (steps beside a pinned dashboard). Nothing above #iotdatahub-demo may carry a
- * transform, or the pinned dashboard would lose the viewport as its reference.
+ * transform, or the pinned dashboard would lose the viewport as its reference (the stage is
+ * `relative isolate`, neither of which affects sticky positioning, and the ambient network behind
+ * the heading is a sibling layer, not an ancestor).
  */
 export function DataHubShowcase() {
   return (
     <section id="iotdatahub" aria-labelledby="iotdatahub-title">
       <div className="container-page">
-        <div className="theme-dark rounded-lg border border-line bg-surface px-6 py-16 shadow-lg md:px-12 lg:px-16 lg:py-24">
+        <div className="theme-dark relative isolate rounded-lg border border-line bg-surface px-6 py-16 shadow-lg md:px-12 lg:px-16 lg:py-24">
+          <AmbientNetwork
+            className="inset-x-0 top-0 h-[32rem] rounded-t-lg"
+            buttonClassName="top-3 right-3 md:top-4 md:right-4"
+          />
           <div className="grid-page items-end gap-y-8">
             <Reveal className="col-span-4 md:col-span-8 lg:col-span-7">
               <SectionHeading
