@@ -15,6 +15,7 @@ import { PathTableSection } from "@/components/sections/PathTableSection";
 import { ProcessSection } from "@/components/sections/ProcessSection";
 import { ShopShowcase } from "@/components/sections/ShopShowcase";
 import { SolutionsIndex } from "@/components/sections/SolutionsIndex";
+import { VideoShowcase } from "@/components/sections/VideoShowcase";
 import { WhySection } from "@/components/sections/WhySection";
 
 /**
@@ -22,15 +23,16 @@ import { WhySection } from "@/components/sections/WhySection";
  *
  * 1. Hero (#top): who we are, the two actions, the products card and the globe.
  * 2. About (#about): what the company does; the hero flows straight into it.
- * 3. Partners (#partners): the organisations we work with (logo band, real logos only).
+ * 3. Partners (#partners): the organisations we work with (logo cards, real logos only).
  * 4. Why IoT Pioneers (#why): the bento of principles.
  * 5. Solutions (#solutions): the five capabilities, scroll driven.
- * 6. How we work (#process): three steps on a connecting line.
- * 7. IoTDataHub (#iotdatahub): the product showcase, a dark stage with the scroll story.
- * 8. Shop (#shop): the hardware catalogue.
- * 9. Which do you need? (#paths): the offering comparison table.
- * 10. FAQ (#faq).
- * 11. Contact (#contact): the closing CTA banner, bridging into the footer.
+ * 6. See IoT in Action (#videos): demonstration videos, played on request.
+ * 7. How we work (#process): three steps on a connecting line.
+ * 8. IoTDataHub (#iotdatahub): the product showcase, a dark stage with the scroll story.
+ * 9. Shop (#shop): the hardware catalogue.
+ * 10. Which do you need? (#paths): the offering comparison table.
+ * 11. FAQ (#faq).
+ * 12. Contact (#contact): the closing CTA banner, bridging into the footer.
  *
  * Backgrounds alternate canvas and surface bands (hairlines on both edges of each band); the
  * IoTDataHub stage and the CTA banner are the two dark panels in both themes.
@@ -53,6 +55,7 @@ export default function HomePage() {
         <PartnersSection />
         <WhySection />
         <SolutionsIndex />
+        <VideoShowcase />
         <ProcessSection />
         <DataHubShowcase />
         <ShopShowcase />

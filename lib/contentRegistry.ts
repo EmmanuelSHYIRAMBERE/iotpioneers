@@ -19,6 +19,7 @@ import * as shopHighlights from "@/content/shopHighlights";
 import * as site from "@/content/site";
 import * as social from "@/content/social";
 import * as solutions from "@/content/solutions";
+import * as videos from "@/content/videos";
 
 export const contentModules: Record<string, Record<string, unknown>> = {
   site,
@@ -29,6 +30,7 @@ export const contentModules: Record<string, Record<string, unknown>> = {
   partners,
   principles,
   solutions,
+  videos,
   process: processContent,
   dataHub,
   shopHighlights,

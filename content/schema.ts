@@ -150,6 +150,19 @@ export const partnerSchema = verifiableSchema.extend({
   url: httpsUrl.optional(),
 });
 
+export const videoSchema = verifiableSchema.extend({
+  id: z.string().min(1),
+  youtubeId: z.string().regex(/^[A-Za-z0-9_-]{11}$/, "A YouTube video id has 11 characters"),
+  title: visibleString,
+  description: visibleString,
+  tag: visibleString,
+  poster: z.object({
+    src: z.string().startsWith("/images/videos/"),
+    width: z.number().int().positive(),
+    height: z.number().int().positive(),
+  }),
+});
+
 export const processStepSchema = verifiableSchema.extend({
   id: z.string().min(1),
   index: z.string().regex(/^\d{2}$/),
@@ -229,6 +242,16 @@ export const contentSchemas: Record<string, z.ZodType> = {
     linkLabel: visibleString,
   }),
   "partners.partners": z.array(partnerSchema).max(12),
+  "videos.videosHeading": verifiableSchema.extend({
+    eyebrow: z.string().min(1),
+    title: visibleString,
+    lead: visibleString,
+    playLabel: visibleString,
+    closeLabel: visibleString,
+    note: visibleString,
+    channelLabel: visibleString,
+  }),
+  "videos.videos": z.array(videoSchema).min(1).max(12),
   "process.processHeading": verifiableSchema.extend({
     eyebrow: z.string().min(1),
     title: visibleString,

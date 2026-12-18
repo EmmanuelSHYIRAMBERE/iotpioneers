@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { hero } from "../../content/hero";
+import { videos, videosHeading } from "../../content/videos";
 
 const IOTDATAHUB = "https://www.iotdatahub.rw/";
 const SHOP = "https://iotpioneersshop.com/";
@@ -31,14 +32,15 @@ test.describe("page", () => {
     const ids = await page
       .locator("main > section[id], main > div > section[id]")
       .evaluateAll((nodes) => nodes.map((n) => n.id));
-    // UI redesign order: hero, about, partners, why, solutions, how we work, the product showcase,
-    // shop, comparison, FAQ, closing CTA.
+    // UI redesign order: hero, about, partners, why, solutions, the videos, how we work, the product
+    // showcase, shop, comparison, FAQ, closing CTA.
     expect(ids).toEqual([
       "top",
       "about",
       "partners",
       "why",
       "solutions",
+      "videos",
       "process",
       "iotdatahub",
       "shop",
@@ -313,6 +315,7 @@ test.describe("design audit batch 1 follow-ups", () => {
         "#partners",
         "#why",
         "#solutions",
+        "#videos",
         "#process",
         "#iotdatahub",
         "#shop",
@@ -359,7 +362,7 @@ test.describe("design audit batch 1 follow-ups", () => {
       body: JSON.stringify(gaps, null, 2),
       contentType: "application/json",
     });
-    expect(gaps.length).toBe(11);
+    expect(gaps.length).toBe(12);
     for (const { join, gap } of gaps) expect(gap, join).toBeLessThanOrEqual(210);
     await context.close();
   });
@@ -616,6 +619,7 @@ test.describe("improvement run 2", () => {
         "partners",
         "why",
         "solutions",
+        "videos",
         "process",
         "iotdatahub",
         "shop",
@@ -890,5 +894,50 @@ test.describe("UI redesign", () => {
     expect(hidden).toBe(0);
     await expect(page.locator("#faq [data-accordion-panel]").last()).toBeVisible();
     await context.close();
+  });
+});
+
+test.describe("see IoT in action", () => {
+  test("a video plays in a modal dialog only after play, and Esc closes it", async ({ page }) => {
+    const youtubeRequests: string[] = [];
+    page.on("request", (request) => {
+      if (/youtube|ytimg|googlevideo/.test(request.url())) youtubeRequests.push(request.url());
+    });
+    // Keep the test hermetic: the player page is a stub.
+    await page.route(/youtube-nocookie\.com/, (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "text/html",
+        body: "<!doctype html><title>Player</title>",
+      }),
+    );
+    await page.goto("/#videos");
+    await page.waitForTimeout(500);
+    expect(youtubeRequests, "nothing loads from YouTube before play").toEqual([]);
+
+    const [first] = videos;
+    if (!first) throw new Error("No videos");
+    const play = page.getByRole("button", { name: `${videosHeading.playLabel}: ${first.title}` });
+    await play.click();
+    const dialog = page.getByRole("dialog", { name: first.title });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator("iframe")).toHaveAttribute(
+      "src",
+      `https://www.youtube-nocookie.com/embed/${first.youtubeId}?autoplay=1&rel=0`,
+    );
+    await expect(dialog.getByRole("button", { name: videosHeading.closeLabel })).toBeFocused();
+
+    // The page behind the modal is inert: it cannot take focus.
+    const behindTakesFocus = await page.evaluate(() => {
+      const link = document.querySelector<HTMLElement>('main a[href="#contact"], main a[href]');
+      link?.focus();
+      return link !== null && document.activeElement === link;
+    });
+    expect(behindTakesFocus).toBe(false);
+
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(page.locator("dialog iframe")).toHaveCount(0);
+    await expect(play).toBeFocused();
   });
 });

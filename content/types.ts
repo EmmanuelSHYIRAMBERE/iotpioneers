@@ -223,6 +223,22 @@ export interface Partner extends Verifiable {
   url?: string;
 }
 
+/** A demonstration video, played from YouTube's privacy-enhanced domain on request. */
+export interface VideoItem extends Verifiable {
+  id: string;
+  /** The YouTube video id (the `v` parameter). */
+  youtubeId: string;
+  title: string;
+  description: string;
+  /** Short topic tag, such as "Sensors" or "Control". */
+  tag: string;
+  /**
+   * Local 16:9 poster, so the page requests nothing from YouTube until a video is played. It is
+   * decorative: the play button is named after the video.
+   */
+  poster: { src: string; width: number; height: number };
+}
+
 /** One step of "How we work". */
 export interface ProcessStep extends Verifiable {
   id: string;
