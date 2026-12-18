@@ -212,6 +212,15 @@ export interface Partner extends Verifiable {
   logo: ProductImage;
   /** Rendered height in px, set per logo so marks of different shapes look the same size. */
   displayHeight: number;
+  /**
+   * Plate behind the logo: "light" (white) for artwork on an opaque white background, "dark"
+   * (navy) for light artwork on transparency. Default "light".
+   */
+  plate?: "light" | "dark";
+  /** One line about the organisation. Shown only when the owner has supplied it. */
+  description?: string;
+  /** Official website. Linked only when the owner has supplied and confirmed it. */
+  url?: string;
 }
 
 /** One step of "How we work". */

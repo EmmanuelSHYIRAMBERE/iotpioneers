@@ -160,6 +160,16 @@ describe("PartnersSection", () => {
       partners.map((partner) => partner.logo.alt),
     );
   });
+
+  it("names each partner on its card, with a website link only where one is supplied", () => {
+    render(<PartnersSection />);
+    const names = screen.getAllByRole("heading", { level: 3 });
+    expect(names.map((name) => name.textContent)).toEqual(partners.map((partner) => partner.name));
+    const links = screen.queryAllByRole("link");
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(
+      partners.flatMap((partner) => (partner.url ? [partner.url] : [])),
+    );
+  });
 });
 
 describe("NewsletterSignup", () => {

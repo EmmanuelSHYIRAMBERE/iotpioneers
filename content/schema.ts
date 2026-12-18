@@ -145,6 +145,9 @@ export const partnerSchema = verifiableSchema.extend({
     height: z.number().int().positive(),
   }),
   displayHeight: z.number().int().min(16).max(96),
+  plate: z.enum(["light", "dark"]).optional(),
+  description: visibleString.optional(),
+  url: httpsUrl.optional(),
 });
 
 export const processStepSchema = verifiableSchema.extend({
@@ -223,6 +226,7 @@ export const contentSchemas: Record<string, z.ZodType> = {
   "partners.partnersHeading": verifiableSchema.extend({
     eyebrow: z.string().min(1),
     title: visibleString,
+    linkLabel: visibleString,
   }),
   "partners.partners": z.array(partnerSchema).max(12),
   "process.processHeading": verifiableSchema.extend({
