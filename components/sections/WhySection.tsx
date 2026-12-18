@@ -8,7 +8,6 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { VerifyMarker } from "@/components/ui/VerifyMarker";
 import { StaticGlobe } from "@/components/visuals/StaticNetwork";
 import { cn } from "@/lib/cn";
-import { globe } from "@/lib/motion";
 import { ICON_STROKE } from "@/lib/tokens";
 
 /**
@@ -158,12 +157,7 @@ export function WhySection() {
                       <div className="relative size-32 shrink-0">
                         <StaticGlobe compact />
                       </div>
-                      <p className="label text-fg-muted">
-                        <span className="block text-fg">{contact.locality}</span>
-                        <span className="tabular">
-                          {Math.abs(globe.kigaliLat).toFixed(2)}° S, {globe.kigaliLon.toFixed(2)}° E
-                        </span>
-                      </p>
+                      <p className="label text-fg">{contact.locality}</p>
                     </div>
                   ) : (
                     <Visual principle={principle} />

@@ -160,7 +160,6 @@ export function Footer() {
                   {contact.phoneDisplay}
                 </a>
                 <p className="mt-2 max-w-[36ch] text-small text-fg-muted">{contact.address}</p>
-                <p className="mt-2 text-small text-fg-muted">{contact.hours}</p>
               </address>
             </VerifyMarker>
           </div>

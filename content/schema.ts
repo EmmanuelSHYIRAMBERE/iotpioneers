@@ -130,7 +130,6 @@ export const contactDetailsSchema = verifiableSchema.extend({
   address: z.string().min(1),
   locality: z.string().min(1),
   countryCode: z.string().length(2),
-  hours: z.string().min(1),
 });
 
 export const socialLinkSchema = verifiableSchema.extend({

@@ -34,10 +34,9 @@ export const faqItems: readonly FaqItem[] = [
   {
     id: "where",
     question: "Where are you based?",
-    answer:
-      "In Kigali, Rwanda: KK 15 Rd, BRGD Plaza, 2nd Floor, Room R10. We are available Monday to Friday, 8 AM to 6 PM CAT.",
+    answer: "In Kigali, Rwanda: KK 15 Rd, BRGD Plaza, 2nd Floor, Room R10.",
     verified: false,
-    source: "Restates content/contact.ts address and hours",
+    source: "Restates the content/contact.ts address",
   },
   {
     id: "iotdatahub",

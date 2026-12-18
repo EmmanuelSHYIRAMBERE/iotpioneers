@@ -3,7 +3,8 @@ import type { ContactDetails, Verifiable } from "./types";
 /**
  * Details as published on the iotdatahub.rw footer (fetched 2026.11.20). They are real
  * company details from an official IoT Pioneers source but still need the client's
- * confirmation that they are the right ones for the corporate site.
+ * confirmation that they are the right ones for the corporate site. The office hours published
+ * there are left out by the owner's instruction (2026-12-19).
  */
 export const contact: ContactDetails = {
   email: "iotpioneersltd@gmail.com",
@@ -12,7 +13,6 @@ export const contact: ContactDetails = {
   address: "KK 15 Rd, BRGD Plaza, 2nd Floor, Room R10, Kigali, Rwanda",
   locality: "Kigali, Rwanda",
   countryCode: "RW",
-  hours: "Mon to Fri, 8 AM to 6 PM CAT",
   verified: false,
   source: "Published on https://www.iotdatahub.rw/ footer (fetched 2026.11.20); client to confirm",
 };

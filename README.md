@@ -92,7 +92,7 @@ All words, links and facts live in `content/`. You never need to touch `componen
 | "Which do you need?" cards                                                   | `content/pathTable.ts`      |
 | FAQ questions and answers (kept, not on the homepage)                        | `content/faq.ts`            |
 | Footer "Product updates" sign-up                                             | `content/newsletter.ts`     |
-| Email, phone, address, hours, CTA copy                                       | `content/contact.ts`        |
+| Email, phone, address, CTA copy                                              | `content/contact.ts`        |
 | Social links                                                                 | `content/social.ts`         |
 
 Rules:
@@ -148,7 +148,7 @@ Decisions where the brief was unclear or in conflict, resolved in favour of the 
 17. **Footer year** is computed at build time (static page). It updates on the next deploy.
 18. **UI redesign (2026.12), superseding items 7, 9 and 14.** Direction "Signal, dark-first": one gold accent (#FFAB31, gold text #8F5C00 on light), light and dark themes that follow the system with a header toggle, Space Grotesk and Inter only, 150/200/250ms ease-out motion that switches off completely under reduced motion, glass only on the navbar and the hero products card, and two gradient meshes (hero and CTA). New sections: partner logos, "How we work", FAQ and a mailto-based "Product updates" sign-up; a sticky call-to-action bar on phones. The marquee, navbar shrink and the CTA fade are gone. Details: `docs/04_technical_architecture.md` (decision log 37 to 48) and `docs/05_design_system.md`.
 19. **Second improvement pass (2026.12), superseding parts of item 18.** Slow ambient loops keep moving under the system reduced motion setting beside a visible pause button, and the footer's "Reduce motion" switch is back (it stops them). The globe gains orbiting devices with uplinks; partner cards show full colour logos with the owner's names; a "See IoT in Action" section plays YouTube videos only on request; "Which do you need?" is three cards (one radio group) instead of a table; FAQ and "How we work" left the homepage (their files are kept); the navbar is an opaque bar with a sliding active pill (no glass); the favicon set is cut from the logo mark. Details: `docs/04_technical_architecture.md` (decision log 50 onward).
-20. **Owner revisions (2026.12.19), superseding the themes of item 18.** Dark is the default theme whatever the system setting: the root `color-scheme` is dark, so the page is dark before and without JavaScript, and the header toggle switches to light and remembers that choice. The videos section's text no longer mentions YouTube (no closing note or channel link; the footer's social icon still links to the channel).
+20. **Owner revisions (2026.12.19), superseding the themes of item 18.** Dark is the default theme whatever the system setting: the root `color-scheme` is dark, so the page is dark before and without JavaScript, and the header toggle switches to light and remembers that choice. The videos section's text no longer mentions YouTube (no closing note or channel link; the footer's social icon still links to the channel). The office hours are no longer shown (footer, contact details and the FAQ answer), and the Kigali card in "Why" shows the locality without coordinates.
 
 ## Deployment
 

@@ -123,7 +123,6 @@ export interface ContactDetails extends Verifiable {
   address: string;
   locality: string;
   countryCode: string;
-  hours: string;
 }
 
 export type SocialPlatform = "linkedin" | "instagram" | "youtube" | "facebook" | "x" | "github";
