@@ -1,6 +1,4 @@
-import { socialLinks } from "@/content/social";
 import { videos, videosHeading } from "@/content/videos";
-import { AnimatedButton } from "@/components/ui/AnimatedButton";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { VerifyMarker } from "@/components/ui/VerifyMarker";
@@ -9,11 +7,11 @@ import { VideoShowcaseClient } from "./VideoShowcaseClient";
 /**
  * "See IoT in Action": the demonstration videos, between Solutions and the products. The cards show
  * local posters; a video plays in a dialog from youtube-nocookie.com only after the visitor presses
- * play, and the closing line says so next to the link to the YouTube channel.
+ * play. By the owner's instruction (2026-12-19) the section's text does not mention YouTube, so
+ * there is no closing note or channel link; the channel stays linked from the footer's social icons.
  */
 export function VideoShowcase() {
   if (videos.length === 0) return null;
-  const channel = socialLinks.find((link) => link.platform === "youtube");
   return (
     <section id="videos" aria-labelledby="videos-title" className="section-pad">
       <div className="container-page">
@@ -33,14 +31,6 @@ export function VideoShowcase() {
             playLabel={videosHeading.playLabel}
             closeLabel={videosHeading.closeLabel}
           />
-        </div>
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-x-8">
-          <p className="py-2 text-small text-fg-muted">{videosHeading.note}</p>
-          {channel ? (
-            <AnimatedButton href={channel.href} external variant="link">
-              {videosHeading.channelLabel}
-            </AnimatedButton>
-          ) : null}
         </div>
       </div>
     </section>

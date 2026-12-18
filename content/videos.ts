@@ -12,12 +12,10 @@ const POSTER =
 export const videosHeading = {
   eyebrow: "VIDEOS",
   title: "See IoT in Action",
-  lead: "Two short demonstrations from our YouTube channel: an ESP8266 sending moisture sensor readings to IoTDataHub, and an LED switched on and off from it.",
+  lead: "Two short demonstrations: an ESP8266 sending moisture sensor readings to IoTDataHub, and an LED switched on and off from it.",
   /** Prefix of each play button's accessible name: "Play video: <title>". */
   playLabel: "Play video",
   closeLabel: "Close video",
-  note: "Videos load from YouTube only when you press play.",
-  channelLabel: "More on our YouTube channel",
   verified: false,
   source: "Draft copy describing the two videos below",
   todo: "Confirm the heading, the lead and which videos to feature",

@@ -265,8 +265,6 @@ export const contentSchemas: Record<string, z.ZodType> = {
     lead: visibleString,
     playLabel: visibleString,
     closeLabel: visibleString,
-    note: visibleString,
-    channelLabel: visibleString,
   }),
   "videos.videos": z.array(videoSchema).min(1).max(12),
   "process.processHeading": verifiableSchema.extend({

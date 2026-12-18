@@ -3,7 +3,6 @@ import { join } from "node:path";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it } from "vitest";
-import { socialLinks } from "@/content/social";
 import { videos, videosHeading } from "@/content/videos";
 import { VideoShowcase } from "@/components/sections/VideoShowcase";
 
@@ -99,14 +98,15 @@ describe("VideoShowcase", () => {
     expect(dialog.querySelector("iframe")).toBeNull();
   });
 
-  it("links to the YouTube channel in a new tab", () => {
+  it("says nothing about YouTube in its text, also with a video open (owner's instruction)", async () => {
+    const user = userEvent.setup();
     render(<VideoShowcase />);
-    const channel = socialLinks.find((link) => link.platform === "youtube");
-    if (!channel) throw new Error("No YouTube channel in content/social.ts");
-    const link = screen.getByRole("link", { name: new RegExp(videosHeading.channelLabel) });
-    expect(link).toHaveAttribute("href", channel.href);
-    expect(link).toHaveAttribute("target", "_blank");
-    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(document.body.textContent).not.toMatch(/youtube/i);
+    const [first] = videos;
+    if (!first) throw new Error("No videos");
+    await user.click(screen.getByRole("button", { name: playName(first.title) }));
+    expect(screen.getByRole("dialog", { name: first.title })).toHaveAttribute("open");
+    expect(document.body.textContent).not.toMatch(/youtube/i);
   });
 
   it("uses local posters that exist in public/", () => {
