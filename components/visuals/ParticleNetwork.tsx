@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState, type RefObject } from "react";
+import { useAmbientMotion } from "@/hooks/useAmbientMotion";
 import { useInView } from "@/hooks/useInView";
 import { mediaQueries, useMediaQuery } from "@/hooks/useMediaQuery";
 import { usePageVisibility } from "@/hooks/usePageVisibility";
-import { useReducedMotionPreference } from "@/hooks/useReducedMotionPreference";
 import { cn } from "@/lib/cn";
-import { timing } from "@/lib/motion";
+import { gentle, timing } from "@/lib/motion";
 import {
   densityFor,
   ParticleNetworkEngine,
@@ -20,6 +20,11 @@ export interface ParticleNetworkProps {
   /** Pointer attraction, cursor links and parallax (fine pointers), ripple on tap. */
   interactive?: boolean;
   paused?: boolean;
+  /**
+   * Keep drifting slowly under the system's reduced motion setting. Only for a network with its
+   * own visible pause button (WCAG 2.2.2); without one it shows a still frame in that mode.
+   */
+  gentleMotion?: boolean;
   seed?: number;
   /** Element whose area keeps nodes at 0.3 opacity or less (text readability). */
   calmRef?: RefObject<HTMLElement | null>;
@@ -43,13 +48,16 @@ function layoutFor(width: number, mode: NetworkMode): NetworkLayout {
 
 /**
  * Canvas node network ("Signal to Insight" motif). Decorative and hidden from assistive
- * technology. Shows a static SVG until the canvas is ready, and renders one still frame
- * under reduced motion.
+ * technology. Shows a static SVG until the canvas is ready. Motion follows
+ * hooks/useAmbientMotion.ts: one still frame under the site's "Reduce motion" switch, and under
+ * the system's reduced motion setting too unless `gentleMotion` is set (then it drifts at half
+ * speed, without pointer effects).
  */
 export function ParticleNetwork({
   mode,
   interactive = false,
   paused = false,
+  gentleMotion = false,
   seed = 7,
   calmRef,
   onParallax,
@@ -66,7 +74,10 @@ export function ParticleNetwork({
 
   const inView = useInView(wrapperRef, { amount: 0 });
   const pageVisible = usePageVisibility();
-  const reduced = useReducedMotionPreference();
+  const ambient = useAmbientMotion();
+  /** A still frame: the site's switch, or the system setting for a network without a pause. */
+  const still = ambient === "off" || (ambient === "gentle" && !gentleMotion);
+  const speed = ambient === "gentle" ? gentle.networkSpeed : 1;
   const finePointer = useMediaQuery(mediaQueries.finePointer);
 
   useEffect(() => {
@@ -173,18 +184,20 @@ export function ParticleNetwork({
   useEffect(() => {
     const engine = engineRef.current;
     if (!engine) return;
-    if (reduced) {
+    if (still) {
       engine.renderStatic();
       return;
     }
+    engine.timeScale = speed;
     if (inView && pageVisible && !paused) engine.start();
     else engine.stop();
-  }, [reduced, inView, pageVisible, paused, bucket]);
+  }, [still, speed, inView, pageVisible, paused, bucket]);
 
-  // Pointer (fine) and tap ripple (touch).
+  // Pointer (fine) and tap ripple (touch), at full motion only.
+  const pointerEffects = interactive && ambient === "full";
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!interactive || !canvas || reduced) return;
+    if (!pointerEffects || !canvas) return;
     const local = (event: PointerEvent): { x: number; y: number; inside: boolean } => {
       const rect = canvas.getBoundingClientRect();
       const x = event.clientX - rect.left;
@@ -211,8 +224,12 @@ export function ParticleNetwork({
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerdown", onDown);
       document.documentElement.removeEventListener("pointerleave", onLeave);
+      // Release the pointer pull when pointer effects stop (for example, gentle motion).
+      onLeave();
     };
-  }, [interactive, finePointer, reduced]);
+  }, [pointerEffects, finePointer]);
+
+  const fadeMs = ambient === "full" ? timing.canvasFade : timing.reducedFade;
 
   return (
     <div
@@ -226,9 +243,7 @@ export function ParticleNetwork({
       <canvas
         ref={canvasRef}
         className="absolute inset-0 h-full w-full opacity-0 transition-opacity ease-out"
-        style={{
-          transitionDuration: `${String(reduced ? timing.reducedFade : timing.canvasFade)}ms`,
-        }}
+        style={{ transitionDuration: `${String(fadeMs)}ms` }}
       />
     </div>
   );

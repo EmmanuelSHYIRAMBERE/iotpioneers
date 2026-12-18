@@ -13,6 +13,7 @@ import { footerCompanyLinks, products } from "@/content/navigation";
 import { site } from "@/content/site";
 import { socialLinks } from "@/content/social";
 import type { SocialPlatform } from "@/content/types";
+import { ReduceMotionToggle } from "@/components/ui/ReduceMotionToggle";
 import { VerifyMarker } from "@/components/ui/VerifyMarker";
 import { AnimatedBackground } from "@/components/visuals/AnimatedBackground";
 import { ICON_STROKE } from "@/lib/tokens";
@@ -62,8 +63,9 @@ function InlineIconText({ text }: { text: string }) {
 /**
  * Footer on the surface tone (it continues the lower half of the closing CTA section, whose
  * hairline is the footer's top edge). Brand, Company, Products and Contact columns (four at lg,
- * two at md, one on phones), the product updates sign-up, then the copyright and Back to top.
- * Nothing here uses Reveal: the bottom of the page may never scroll far enough to trigger it.
+ * two at md, one on phones), the product updates sign-up, then the copyright, the site's own
+ * "Reduce motion" switch (it stops every ambient loop and still frames the globe, see
+ * hooks/useAmbientMotion.ts) and Back to top. Nothing here uses Reveal: the bottom of the page may never scroll far enough to trigger it.
  */
 export function Footer() {
   const year = new Date().getFullYear();
@@ -173,7 +175,10 @@ export function Footer() {
               © {year} {site.legalName.text}. All rights reserved.
             </p>
           </VerifyMarker>
-          <BackToTop />
+          <div className="flex flex-wrap items-center gap-x-8 gap-y-2">
+            <ReduceMotionToggle />
+            <BackToTop />
+          </div>
         </div>
       </div>
     </footer>

@@ -3,9 +3,14 @@
  * easings, staggers or distances.
  *
  * The system (docs/05_design_system.md): buttons 150ms, cards 200ms, section reveals 250ms, all
- * ease-out; reveals fade up 16px, once. Under reduced motion every transition and loop is off.
- * Ambient loops (the globe, live data ticks, pulses) have their own periods below; they pause off
- * screen and in hidden tabs.
+ * ease-out; reveals fade up 16px, once. Ambient loops (the globe, live data ticks, network
+ * backgrounds, pulses) have their own periods below; they pause off screen and in hidden tabs.
+ *
+ * Reduced motion (second improvement pass, see hooks/useAmbientMotion.ts):
+ * - the system setting (for example Windows "Show animations" off): transitions, scroll reveals
+ *   and hover effects become instant; slow ambient loops that carry a visible pause control keep
+ *   running gently (the `gentle` values below); loops without a pause control show a still frame;
+ * - the site's own "Reduce motion" switch (footer): everything is still, loops included.
  */
 import type { Transition } from "motion/react";
 
@@ -107,8 +112,29 @@ export function staggerDelay(index: number, stepMs: number): number {
   return s(Math.min(index, MAX_STAGGERED_ITEMS - 1) * stepMs);
 }
 
-/** localStorage key for the stored "reduce motion" choice (no visible switch since 2792d9d). */
+/** localStorage key for the footer's "Reduce motion" switch (the site's own setting). */
 export const REDUCE_MOTION_STORAGE_KEY = "iotp-reduce-motion";
+
+/**
+ * localStorage keys that remember a visitor's explicit pause of one ambient loop (WCAG 2.2.2),
+ * so a paused loop stays paused on the next visit. Absent means playing.
+ */
+export const PAUSE_STORAGE_KEYS = {
+  globe: "iotp-globe-paused",
+  liveData: "iotp-live-data-paused",
+  network: "iotp-network-paused",
+} as const;
+
+/**
+ * Ambient loops under the system's reduced motion setting ("gentle" mode, hooks/useAmbientMotion).
+ * Each of these loops shows its own pause button in this mode.
+ */
+export const gentle = {
+  /** Network background drift, as a fraction of normal speed. */
+  networkSpeed: 0.5,
+  /** Live demo data tick (normally timing.dataTick). */
+  dataTickMs: 4000,
+} as const;
 
 /** localStorage key for the header theme toggle ("light" or "dark"; absent = follow the system). */
 export const THEME_STORAGE_KEY = "iotp-theme";

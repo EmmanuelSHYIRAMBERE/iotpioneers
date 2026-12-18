@@ -39,7 +39,8 @@
   }
 }
 
-/* Reduced motion: the system setting (or the stored manual choice, kept for compatibility). */
+/* Reduced motion: the system setting or the footer's "Reduce motion" switch. Transitions and
+   reveals become instant under either; ambient loops follow hooks/useAmbientMotion.ts. */
 @custom-variant reduce {
   @media (prefers-reduced-motion: reduce) {
     @slot;
@@ -358,9 +359,11 @@
   }
 
   /*
-   * Reduced motion: every CSS transition and animation finishes at once. Motion for React drops
-   * its transforms through MotionProvider, scroll reveals start visible, and the globe shows its
-   * still frame.
+   * Reduced motion: every CSS transition and animation finishes at once (hover effects and scroll
+   * reveals become instant), and Motion for React drops its transforms through MotionProvider.
+   * Slow loops with a visible pause control are the exception (useAmbientMotion and
+   * `.motion-gentle` below): under the system setting the globe, the IoTDataHub background and the
+   * live demo keep moving slowly; the site's own Reduce motion switch stops them.
    */
   @media (prefers-reduced-motion: reduce) {
     *,
@@ -381,6 +384,19 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     transition-delay: 0ms !important;
+  }
+
+  /*
+   * Gentle loops: a CSS loop beside a visible pause control (the live demo's status dot) slows to
+   * one cycle every 4 seconds under the system setting instead of stopping, as the globe does. It
+   * must stay in this layer: an important declaration only beats the rule above from the same
+   * layer (or an earlier one), where the higher specificity wins. The site's switch still stops it.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    html:not([data-reduce-motion="true"]) .motion-gentle {
+      animation-duration: 4s !important;
+      animation-iteration-count: infinite !important;
+    }
   }
 
   body {

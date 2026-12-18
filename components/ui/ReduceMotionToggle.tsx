@@ -3,7 +3,13 @@
 import { setManualReducedMotion, useManualReducedMotion } from "@/hooks/useReducedMotionPreference";
 import { cn } from "@/lib/cn";
 
-/** Footer switch. Stored in localStorage (inside try and catch) and applied site wide. */
+/**
+ * The site's own "Reduce motion" switch (footer). Stored in localStorage (inside try and catch)
+ * and applied site wide: transitions and reveals become instant and every ambient loop (the
+ * globe, live demo data, network backgrounds) shows a still frame. The system's reduced motion
+ * setting alone keeps those loops running gently with their pause buttons visible
+ * (hooks/useAmbientMotion.ts).
+ */
 export function ReduceMotionToggle() {
   const on = useManualReducedMotion();
   return (

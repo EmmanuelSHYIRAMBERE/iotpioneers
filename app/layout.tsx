@@ -73,7 +73,8 @@ export const viewport: Viewport = {
  * Runs before first paint (tiny, inline, so nothing flashes):
  * - `js` on <html>: scroll reveals may start hidden (without it, everything stays visible);
  * - a stored theme choice from the header toggle (otherwise the system theme applies in CSS);
- * - the stored reduce motion choice, kept for visitors who set it before the switch was removed.
+ * - the footer's "Reduce motion" switch (data-reduce-motion), so loops and pause buttons that key
+ *   off it never flash.
  */
 const bootScript = `(function(){var d=document.documentElement;d.classList.add("js");try{var t=localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});if(t==="light"||t==="dark")d.dataset.theme=t;if(localStorage.getItem(${JSON.stringify(REDUCE_MOTION_STORAGE_KEY)})==="true")d.dataset.reduceMotion="true"}catch(e){}})()`;
 
