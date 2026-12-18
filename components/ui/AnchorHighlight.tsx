@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useReducedMotionPreference } from "@/hooks/useReducedMotionPreference";
-import { runTiming } from "@/lib/motion";
+import { timing } from "@/lib/motion";
 
 /** How long to wait for smooth scrolling to settle when `scrollend` is unsupported. */
 const SCROLL_SETTLE_FALLBACK_MS = 900;
@@ -31,7 +31,7 @@ export function AnchorHighlight() {
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
         heading.removeAttribute("data-anchor-highlight");
-      }, runTiming.anchorHighlight);
+      }, timing.anchorHighlight);
     };
     const onClick = (event: MouseEvent): void => {
       const link = event.target instanceof Element ? event.target.closest('a[href^="#"]') : null;

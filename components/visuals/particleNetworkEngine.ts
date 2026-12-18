@@ -68,7 +68,7 @@ const CENTRE_GLOW = 48;
 const CENTRE_PULSE = 2400;
 const FAINT_ALPHA = 0.5;
 
-const SLATE = hexToRgb(colors.slate400);
+const SLATE = hexToRgb(colors.neutral400);
 const CYAN = hexToRgb(colors.cyan400);
 
 function rgba(rgb: readonly [number, number, number], alpha: number): string {
@@ -89,6 +89,11 @@ function easeOutExpo(t: number): number {
 }
 
 export class ParticleNetworkEngine {
+  /**
+   * Node drift speed factor: 1 normally, lower for the system's reduced motion setting ("gentle",
+   * hooks/useAmbientMotion.ts). Pulses keep their timing; they only run in the denser layers.
+   */
+  timeScale = 1;
   private readonly ctx: CanvasRenderingContext2D;
   private readonly options: NetworkOptions;
   private random: RandomFn;
@@ -241,7 +246,7 @@ export class ParticleNetworkEngine {
     // Clamp long gaps (tab switches) so nodes do not jump.
     const dt = Math.min(elapsed, 50) / (1000 / 60);
     this.lastFrame = now;
-    this.update(dt, now);
+    this.update(dt * this.timeScale, now);
     this.draw(now);
   };
 

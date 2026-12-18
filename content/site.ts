@@ -46,11 +46,25 @@ export const site = {
     src: "/images/brand/iotpioneers-logo.png",
     width: 448,
     height: 200,
+    /**
+     * The same lockup in the logo's bright gold (#FFAB31), for dark surfaces. From the owner's
+     * public/images/logo/company-logo.png (commit 8684f47), transparent padding trimmed only.
+     */
+    onDark: {
+      src: "/images/brand/iotpioneers-logo-bright.png",
+      width: 292,
+      height: 125,
+    },
     verified: false,
     source:
-      "https://res.cloudinary.com/ub24ixc5/image/upload/f_auto,q_auto/iotpioneers_logo_hosted (downloaded 2026.11.20 as PNG, transparent padding trimmed)",
-    todo: "client to confirm the logo and supply an icon-only SVG (navbar, favicon) and a vector lockup",
-  } satisfies Verifiable & { src: string; width: number; height: number },
+      "https://res.cloudinary.com/ub24ixc5/image/upload/f_auto,q_auto/iotpioneers_logo_hosted (downloaded 2026.11.20 as PNG, transparent padding trimmed); bright variant from public/images/logo/company-logo.png (owner commit 8684f47, padding trimmed)",
+    todo: "client to confirm the logo and supply an icon-only SVG (navbar, favicon) and a vector lockup; until then the favicon, touch and manifest icons are cut from this PNG lockup's mark (app/icon.png, app/apple-icon.png, app/favicon.ico, public/icons)",
+  } satisfies Verifiable & {
+    src: string;
+    width: number;
+    height: number;
+    onDark: { src: string; width: number; height: number };
+  },
   /**
    * Feature flags. The Imigongo inspired texture stays off until the client approves it
    * (CONTENT_VERIFICATION.md item 28).

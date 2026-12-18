@@ -1,71 +1,29 @@
 /**
- * Single source of truth for motion. Components import from here and never hardcode
- * durations, easings, staggers or distances (CLAUDE.md section 8).
+ * Single source of truth for motion. Components import from here and never hardcode durations,
+ * easings, staggers or distances.
+ *
+ * The system (docs/05_design_system.md): buttons 150ms, cards 200ms, section reveals 250ms, all
+ * ease-out; reveals fade up 16px, once. Ambient loops (the globe, live data ticks, network
+ * backgrounds, pulses) have their own periods below; they pause off screen and in hidden tabs.
+ *
+ * Reduced motion (second improvement pass, see hooks/useAmbientMotion.ts):
+ * - the system setting (for example Windows "Show animations" off): transitions, scroll reveals
+ *   and hover effects become instant; slow ambient loops that carry a visible pause control keep
+ *   running gently (the `gentle` values below); loops without a pause control show a still frame;
+ * - the site's own "Reduce motion" switch (footer): everything is still, loops included.
  */
-import type { Transition, Variants } from "motion/react";
+import type { Transition } from "motion/react";
 
-/** Durations in milliseconds. */
+/** The three UI durations, in milliseconds. */
 export const duration = {
-  instant: 120,
-  fast: 200,
-  base: 300,
-  moderate: 480,
-  reveal: 700,
-  cinematic: 1200,
+  button: 150,
+  card: 200,
+  reveal: 250,
 } as const;
 
-/** Section specific durations taken from the specification, in milliseconds. */
-export const timing = {
-  navShrink: 240,
-  menuOpen: 420,
-  menuClose: 280,
-  menuLinkIn: 360,
-  menuStagger: 50,
-  iconMorph: 240,
-  heroEyebrowAt: 150,
-  heroHeadlineAt: 250,
-  heroHeadlineLineGap: 120,
-  heroLeadAt: 800,
-  heroCtaAt: 1000,
-  heroCtaDuration: 500,
-  heroLeadDuration: 600,
-  heroScrollAt: 1500,
-  heroScrollFade: 400,
-  heroGlowFade: 1600,
-  scrollCue: 1800,
-  glowBreath: 8000,
-  dotPulse: 2000,
-  statementLine: 800,
-  clipReveal: 1000,
-  clipRevealMobile: 700,
-  secondImageDelay: 200,
-  solutionBar: 300,
-  solutionPanel: 360,
-  illustrationOut: 200,
-  illustrationDraw: 900,
-  hoverPreviewDelay: 80,
-  dataTick: 2000,
-  dataTween: 600,
-  deviceConnect: 400,
-  deviceConnectGap: 250,
-  chartDraw: 1200,
-  bob: 6000,
-  shopOut: 180,
-  shopIn: 360,
-  shopStagger: 50,
-  cardStagger: 600,
-  nodeActivate: 400,
-  centrePulse: 2400,
-  copied: 1600,
-  signatureRise: 1000,
-  imageScale: 500,
-  reducedFade: 200,
-} as const;
-
+/** Ease-out for every UI transition; the sine curve is for ambient loops only. */
 export const ease = {
-  outExpo: [0.16, 1, 0.3, 1],
-  standard: [0.4, 0, 0.2, 1],
-  in: [0.4, 0, 1, 1],
+  out: [0.22, 1, 0.36, 1],
   inOutSine: [0.37, 0, 0.63, 1],
 } as const satisfies Record<string, readonly [number, number, number, number]>;
 
@@ -76,182 +34,131 @@ export function cssEase(name: EaseName): string {
   return `cubic-bezier(${ease[name].join(", ")})`;
 }
 
-export const spring = {
-  snappy: { type: "spring", stiffness: 400, damping: 32 },
-  soft: { type: "spring", stiffness: 150, damping: 18 },
-} as const satisfies Record<string, Transition>;
-
-/** Staggers in milliseconds. */
-export const stagger = {
-  words: 70,
-  lines: 90,
-  listItems: 60,
-  cards: 80,
-} as const;
-
-/** Distances in pixels. */
-export const distance = {
-  small: 8,
-  default: 16,
-  large: 24,
-  parallaxMax: 80,
-  mobileRise: 12,
-} as const;
-
-/** Maximum number of items that get their own stagger step; the rest appear with the last. */
-export const MAX_STAGGERED_ITEMS = 6;
-
 /** Convert milliseconds to the seconds Motion for React expects. */
 export function s(ms: number): number {
   return ms / 1000;
 }
 
-/** Stagger delay for item i, capped so long lists do not drag on. */
+/** Motion for React transitions: short fixed tweens, never springs. */
+export const transition = {
+  button: { type: "tween", duration: s(duration.button), ease: ease.out },
+  card: { type: "tween", duration: s(duration.card), ease: ease.out },
+  reveal: { type: "tween", duration: s(duration.reveal), ease: ease.out },
+} as const satisfies Record<string, Transition>;
+
+/**
+ * Component timings in milliseconds. The transitions use the three durations above; the rest are
+ * holds, intervals and loop periods, not transitions.
+ */
+export const timing = {
+  /* Transitions */
+  menuOpen: duration.reveal,
+  menuClose: duration.card,
+  menuLinkIn: duration.reveal,
+  dropdown: duration.card,
+  dataTween: duration.reveal,
+  chartDraw: duration.reveal,
+  illustrationOut: duration.button,
+  illustrationDraw: duration.reveal,
+  illustrationCrossfade: duration.reveal,
+  solutionBar: duration.card,
+  solutionPanel: duration.card,
+  shopOut: duration.button,
+  shopIn: duration.reveal,
+  copyPop: duration.button,
+  reducedFade: duration.button,
+  /** Canvas fade-in once a heavy visual is ready (globe, network). */
+  canvasFade: duration.reveal,
+  /* Holds, intervals and loop periods */
+  menuStagger: 40,
+  copied: 1600,
+  dataTick: 2000,
+  deviceConnectGap: 250,
+  /** Anchor arrival underline: 250ms grow, hold, 250ms fade. */
+  anchorHighlight: 900,
+  illustrationPulse: 2400,
+} as const;
+
+/** Distances in pixels (and one starting scale). */
+export const distance = {
+  /** Section reveal rise. */
+  reveal: 16,
+  /** Menu links and small entrances. */
+  enter: 16,
+  /** Card hover lift. */
+  lift: 4,
+  small: 8,
+  large: 24,
+  /** Copy to clipboard check pop starting scale. */
+  copyPopFrom: 0.6,
+} as const;
+
+/** Staggers in milliseconds. */
+export const stagger = {
+  cards: 60,
+  items: 60,
+  rows: 60,
+  pills: 40,
+} as const;
+
+/** Maximum number of items that get their own stagger step; the rest appear with the last. */
+export const MAX_STAGGERED_ITEMS = 6;
+
+/**
+ * Stagger delay for item i (seconds), capped so long lists do not drag on. Section reveals are CSS
+ * (components/ui/Reveal.tsx applies the same cap); this is for Motion for React sequences.
+ */
 export function staggerDelay(index: number, stepMs: number): number {
   return s(Math.min(index, MAX_STAGGERED_ITEMS - 1) * stepMs);
 }
 
-/** Standard reveal: opacity and rise, triggered once. */
-export function revealUp(isMobile = false, delaySeconds = 0): Variants {
-  return {
-    hidden: { opacity: 0, y: isMobile ? distance.mobileRise : distance.default },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: {
-        duration: s(isMobile ? 500 : duration.reveal),
-        ease: ease.outExpo,
-        delay: delaySeconds,
-      },
-    },
-  };
-}
-
-/** Masked word or line: moves up from below inside an overflow hidden wrapper. */
-export const maskedWord: Variants = {
-  hidden: { y: "105%" },
-  visible: { y: "0%", transition: { duration: s(duration.reveal), ease: ease.outExpo } },
-};
-
-/** Parent variant that staggers its children. */
-export function staggerChildren(stepMs: number, delayMs = 0): Variants {
-  return {
-    hidden: {},
-    visible: { transition: { staggerChildren: s(stepMs), delayChildren: s(delayMs) } },
-  };
-}
-
-/** Plain opacity fade used as the reduced motion substitute. */
-export const reducedFade: Variants = {
-  hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { duration: s(timing.reducedFade) } },
-};
-
-/** Viewport amounts used to trigger reveals. */
-export const viewportAmount = {
-  reveal: 0.2,
-  headline: 0.25,
-  cards: 0.15,
-} as const;
-
-/** localStorage key for the footer "Reduce motion" toggle. */
+/** localStorage key for the footer's "Reduce motion" switch (the site's own setting). */
 export const REDUCE_MOTION_STORAGE_KEY = "iotp-reduce-motion";
 
-/* -------------------------------------------------------------------------------------------
- * Completion run additions (scroll-motion-choreography and connected-globe-hero skills).
- * Components consume these; they never hardcode the numbers below.
- * ----------------------------------------------------------------------------------------- */
-
-/** Extra timings for the completion run, in milliseconds. */
-export const runTiming = {
-  /** Directional entrance (enterLeft, enterRight). */
-  enter: 700,
-  /** Mobile cap for every entrance duration. */
-  enterMobileMax: 500,
-  clipFromRight: 1000,
-  tiltRise: 900,
-  drawStroke: 600,
-  /** Delay before a check icon draws after its row arrives. */
-  checkDrawDelay: 150,
-  /** Solutions illustration crossfade and the gold pulse interval along its lines. */
-  illustrationCrossfade: 300,
-  illustrationPulse: 2400,
-  /** Headline glow fade-in (CTA). */
-  glowFadeIn: 1200,
-  /** Button press scale and primary button ripple. */
-  press: 120,
-  ripple: 500,
-  /** Anchor arrival: target heading underline grows and fades. */
-  anchorHighlight: 1200,
-  /** Copy to clipboard check pop. */
-  copyPop: 200,
-  /** Card top bar grow. */
-  cardBar: 300,
-  /** Navbar entrance: logo fade, links start, and the gap between links. */
-  navLogoFade: 400,
-  navLinksAt: 100,
-  navLinkStagger: 40,
-  /** Mobile menu links enter from the right. */
-  menuLinkFromRight: 360,
+/**
+ * localStorage keys that remember a visitor's explicit pause of one ambient loop (WCAG 2.2.2),
+ * so a paused loop stays paused on the next visit. Absent means playing.
+ */
+export const PAUSE_STORAGE_KEYS = {
+  globe: "iotp-globe-paused",
+  liveData: "iotp-live-data-paused",
+  network: "iotp-network-paused",
 } as const;
 
-/** Extra staggers, in milliseconds. */
-export const runStagger = {
-  aboutParagraphs: 90,
-  solutionRows: 60,
-  pathRows: 90,
-  shopPills: 40,
-  shopCards: 80,
-  footerColumns: 60,
+/**
+ * Ambient loops under the system's reduced motion setting ("gentle" mode, hooks/useAmbientMotion).
+ * Each of these loops shows its own pause button in this mode.
+ */
+export const gentle = {
+  /** Network background drift, as a fraction of normal speed. */
+  networkSpeed: 0.5,
+  /** Live demo data tick (normally timing.dataTick). */
+  dataTickMs: 4000,
 } as const;
 
-/** Extra distances and angles. */
-export const runDistance = {
-  /** Directional entrance offset (halved on mobile). */
-  enter: 24,
-  /** tiltRise rise and starting rotateX (degrees), with its perspective in px. */
-  tiltRiseY: 32,
-  tiltRiseDeg: 8,
-  tiltRisePerspective: 1200,
-  /** clipFromRight starting image scale. */
-  clipScale: 1.08,
-  /** Card hover lift (px) and maximum pointer tilt (degrees). */
-  cardLift: 4,
-  cardTiltMax: 6,
-  /** Perspective (px) applied while a card tilts. */
-  cardPerspective: 900,
-  /** Button press scale. */
-  pressScale: 0.97,
-  /** Ripple grows to this multiple of the button width, at this opacity. */
-  rippleScale: 2.5,
-  rippleOpacity: 0.2,
-  /** Parallax distances (px). */
-  parallaxSmall: 30,
-  parallaxMedium: 40,
-  parallaxLarge: 80,
-  /** Navbar link drop. */
-  navLinkDrop: 8,
-  /** Copy to clipboard check pop starting scale. */
-  copyPopFrom: 0.6,
-  /** Footer brand signature rise. */
-  signatureRise: 24,
-} as const;
+/** localStorage key for the header theme toggle ("light" or "dark"; absent = follow the system). */
+export const THEME_STORAGE_KEY = "iotp-theme";
 
 /** Connected globe (connected-globe-hero skill). */
 export const globe = {
-  /** One full turn, west to east. */
+  /** One full turn, west to east (normal motion). */
   turnMs: 40_000,
-  /** One full turn under the system reduced motion setting (arcs only, no orbits or packets). */
-  turnReducedMs: 120_000,
   /**
-   * Edge connections: every 2 to 4 seconds a line forms between an orbit icon and the nearest
-   * front-rim land point; a packet travels it, then it fades. At most three at once.
+   * Under the system's reduced motion setting ("gentle" mode) the globe keeps turning slowly, one
+   * turn in 75s, and its orbits, uplink packets and Kigali ring run at `gentleTimeScale` of their
+   * normal speed. The pause button stays visible (WCAG 2.2.2). Only the visitor's pause or the
+   * site's own "Reduce motion" switch freezes it; without JavaScript the still frame shows.
    */
-  edgeEveryMinMs: 2000,
-  edgeEveryMaxMs: 4000,
-  edgeTravelMs: 1000,
-  edgeFadeMs: 1000,
-  edgeMax: 3,
+  gentleTurnMs: 75_000,
+  gentleTimeScale: 0.6,
+  /**
+   * Devices: two per orbit, each linked to the point of the globe beneath it while it is in
+   * front. A data packet travels each link toward the globe once per period (offset per device).
+   */
+  devicesPerOrbit: 2,
+  uplinkPeriodMs: 2200,
+  /** Land dots within this angle of Kigali are drawn in gold, so Africa reads first. */
+  regionRadiusDeg: 38,
   /** Kigali ring grows from 6px to 28px and fades over this period. */
   kigaliPulseMs: 2400,
   kigaliNodePx: 6,
@@ -271,7 +178,7 @@ export const globe = {
   pointerSmoothing: 0.08,
   /** Touch drag inertia decay. */
   dragDecayMs: 1200,
-  /** Static frame tilt for reduced motion and no JavaScript. */
+  /** Static frame tilt (the still frame: no JavaScript, a pause or the site's motion switch). */
   staticTiltDeg: 20,
   /** Frame rate caps. */
   fpsDesktop: 60,
@@ -281,125 +188,9 @@ export const globe = {
   /** Device pixel ratio cap. */
   maxDpr: 2,
   /** Rendered diameter (px). */
-  sizeDesktop: 560,
+  sizeDesktop: 520,
   sizeTablet: 360,
   sizeMobile: 300,
   /** Orbit periods, inner to outer (the outer orbit matches one globe turn). */
   orbitPeriodsMs: [24_000, 32_000, 40_000],
 } as const;
-
-/** Hero cursor spotlight (reference-ui-patterns skill). */
-export const spotlight = {
-  sizePx: 480,
-  opacity: 0.06,
-  smoothing: 0.1,
-} as const;
-
-/** Entrance duration in seconds, capped on mobile. */
-function enterDuration(ms: number, isMobile: boolean): number {
-  return s(isMobile ? Math.min(ms, runTiming.enterMobileMax) : ms);
-}
-
-/** Opacity and x from the left (column on the left). Distances halve on mobile. */
-export function enterLeft(isMobile = false, delaySeconds = 0): Variants {
-  const x = isMobile ? runDistance.enter / 2 : runDistance.enter;
-  return {
-    hidden: { opacity: 0, x: -x },
-    visible: {
-      opacity: 1,
-      x: 0,
-      transition: {
-        duration: enterDuration(runTiming.enter, isMobile),
-        ease: ease.outExpo,
-        delay: delaySeconds,
-      },
-    },
-  };
-}
-
-/** Opacity and x from the right (column on the right). Distances halve on mobile. */
-export function enterRight(isMobile = false, delaySeconds = 0): Variants {
-  const x = isMobile ? runDistance.enter / 2 : runDistance.enter;
-  return {
-    hidden: { opacity: 0, x },
-    visible: {
-      opacity: 1,
-      x: 0,
-      transition: {
-        duration: enterDuration(runTiming.enter, isMobile),
-        ease: ease.outExpo,
-        delay: delaySeconds,
-      },
-    },
-  };
-}
-
-/** Full width elements rise from below (alias of the standard reveal). */
-export const enterUp = revealUp;
-
-/** Clip path from the right edge; pair with `clipScaleInner` on the image inside. */
-export function clipFromRight(isMobile = false, delaySeconds = 0): Variants {
-  return {
-    hidden: { clipPath: "inset(0% 0% 0% 100%)" },
-    visible: {
-      clipPath: "inset(0% 0% 0% 0%)",
-      transition: {
-        duration: enterDuration(runTiming.clipFromRight, isMobile),
-        ease: ease.outExpo,
-        delay: delaySeconds,
-      },
-    },
-  };
-}
-
-/** Image inside a clip reveal scales from 1.08 to 1. */
-export function clipScaleInner(isMobile = false, delaySeconds = 0): Variants {
-  return {
-    hidden: { scale: isMobile ? 1 : runDistance.clipScale },
-    visible: {
-      scale: 1,
-      transition: {
-        duration: enterDuration(runTiming.clipFromRight, isMobile),
-        ease: ease.outExpo,
-        delay: delaySeconds,
-      },
-    },
-  };
-}
-
-/** Rise with a perspective tilt easing to flat (dashboard). Set `transformPerspective` on the element. */
-export function tiltRise(isMobile = false, delaySeconds = 0): Variants {
-  return {
-    hidden: {
-      opacity: 0,
-      y: isMobile ? runDistance.tiltRiseY / 2 : runDistance.tiltRiseY,
-      rotateX: isMobile ? 0 : runDistance.tiltRiseDeg,
-    },
-    visible: {
-      opacity: 1,
-      y: 0,
-      rotateX: 0,
-      transition: {
-        duration: enterDuration(runTiming.tiltRise, isMobile),
-        ease: ease.outExpo,
-        delay: delaySeconds,
-      },
-    },
-  };
-}
-
-/** SVG stroke drawing (Motion pathLength). */
-export function drawStroke(delaySeconds = 0): Variants {
-  return {
-    hidden: { pathLength: 0 },
-    visible: {
-      pathLength: 1,
-      transition: { duration: s(runTiming.drawStroke), ease: ease.outExpo, delay: delaySeconds },
-    },
-  };
-}
-
-/** Parent variant that staggers up to MAX_STAGGERED_ITEMS children (alias with a clearer name). */
-export function staggerList(stepMs: number, delayMs = 0): Variants {
-  return staggerChildren(stepMs, delayMs);
-}

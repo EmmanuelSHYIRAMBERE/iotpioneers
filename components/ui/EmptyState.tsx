@@ -5,7 +5,6 @@ export interface EmptyStateProps {
   title?: string;
   message: string;
   action?: ReactNode;
-  tone?: "onLight" | "onDark";
   illustration?: ReactNode;
   className?: string;
 }
@@ -43,31 +42,16 @@ export function EmptyBoardIllustration({ className }: { className?: string }) {
 }
 
 /** Calm guidance when there is nothing to show, with a next step. Not an alert. */
-export function EmptyState({
-  title,
-  message,
-  action,
-  tone = "onLight",
-  illustration,
-  className,
-}: EmptyStateProps) {
-  const dark = tone === "onDark";
+export function EmptyState({ title, message, action, illustration, className }: EmptyStateProps) {
   return (
     <div
       className={cn(
-        "flex flex-col items-start gap-4 rounded-card border border-dashed p-8",
-        dark ? "border-line-dark text-slate-400" : "border-slate-300 bg-white text-slate-600",
+        "flex flex-col items-start gap-4 rounded-lg border border-dashed border-line-strong bg-raised p-8 text-fg-muted",
         className,
       )}
     >
-      <span className={dark ? "text-slate-400" : "text-slate-600"}>
-        {illustration ?? <EmptyBoardIllustration />}
-      </span>
-      {title ? (
-        <p className={cn("font-display text-h4", dark ? "text-cloud-50" : "text-navy-950")}>
-          {title}
-        </p>
-      ) : null}
+      <span className="text-fg-muted">{illustration ?? <EmptyBoardIllustration />}</span>
+      {title ? <p className="font-display text-h4 text-fg">{title}</p> : null}
       <p className="text-body">{message}</p>
       {action}
     </div>

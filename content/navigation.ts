@@ -10,7 +10,7 @@ export const navItems: readonly NavItem[] = [
   { label: "About", href: "#about", external: false },
   { label: "Solutions", href: "#solutions", external: false },
   { label: "Products", href: "#iotdatahub", external: false },
-  /** "Which do you need?" (section id "paths"), between Shop and Why in the page order. */
+  /** "Which do you need?" (section id "paths"), after the Shop in the page order. */
   { label: "Choose", href: "#paths", external: false },
   { label: "Contact", href: "#contact", external: false },
 ];
@@ -40,10 +40,15 @@ export const products: readonly ProductEntry[] = [
 
 export const primaryCta = { label: "Start a Project", href: "#contact" } as const;
 
+/**
+ * In page order. "How we work" (#process) and "FAQ" (#faq) left the homepage in the second
+ * improvement pass, so their links are gone; "See IoT in Action" links the video section.
+ */
 export const footerCompanyLinks: readonly NavItem[] = [
   { label: "About", href: "#about", external: false },
-  { label: "Solutions", href: "#solutions", external: false },
-  { label: "Which do you need?", href: "#paths", external: false },
   { label: "Why IoT Pioneers", href: "#why", external: false },
+  { label: "Solutions", href: "#solutions", external: false },
+  { label: "See IoT in Action", href: "#videos", external: false },
+  { label: "Which do you need?", href: "#paths", external: false },
   { label: "Contact", href: "#contact", external: false },
 ];

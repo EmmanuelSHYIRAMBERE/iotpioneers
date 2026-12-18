@@ -13,10 +13,7 @@ export interface MediaPlaceholderProps {
 export function MediaPlaceholder({ label, variant, className }: MediaPlaceholderProps) {
   return (
     <div
-      className={cn(
-        "bg-dot-grid relative h-full w-full overflow-hidden bg-navy-900 text-slate-400",
-        className,
-      )}
+      className={cn("relative h-full w-full overflow-hidden bg-subtle text-fg-muted", className)}
     >
       <svg
         viewBox="0 0 400 400"
@@ -34,7 +31,7 @@ export function MediaPlaceholder({ label, variant, className }: MediaPlaceholder
               width="80"
               height="80"
               rx="4"
-              className="stroke-cyan-400"
+              className="stroke-data"
               strokeOpacity="0.8"
             />
             {Array.from({ length: 8 }, (_, i) => (
@@ -50,7 +47,7 @@ export function MediaPlaceholder({ label, variant, className }: MediaPlaceholder
               <circle key={`q${String(i)}`} cx={92 + i * 19.5} cy="272" r="3.5" />
             ))}
             <path d="M240 200 H300 V170" />
-            <circle cx="300" cy="170" r="4" className="fill-cyan-400" stroke="none" />
+            <circle cx="300" cy="170" r="4" className="fill-data" stroke="none" />
           </g>
         ) : (
           <g stroke="currentColor" strokeWidth="1.5" strokeOpacity="0.55">
@@ -61,16 +58,14 @@ export function MediaPlaceholder({ label, variant, className }: MediaPlaceholder
             <circle cx="255" cy="270" r="10" />
             <path d="M290 260 H305 M290 275 H305" />
             <path d="M140 210 V150 L210 110 L290 150" />
-            <circle cx="140" cy="150" r="5" className="fill-cyan-400" stroke="none" />
+            <circle cx="140" cy="150" r="5" className="fill-data" stroke="none" />
             <circle cx="210" cy="110" r="5" />
             <circle cx="290" cy="150" r="5" />
             <path d="M290 155 V240" strokeDasharray="4 4" />
           </g>
         )}
       </svg>
-      <p className="absolute right-4 bottom-4 left-4 font-mono text-small text-slate-400">
-        {label}
-      </p>
+      <p className="absolute right-4 bottom-4 left-4 text-small text-fg-muted">{label}</p>
     </div>
   );
 }

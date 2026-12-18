@@ -1,21 +1,5 @@
-"use client";
-
-import type { ReactNode } from "react";
-import { motion } from "motion/react";
-import { mediaQueries, useMediaQuery } from "@/hooks/useMediaQuery";
-import { useReducedMotionPreference } from "@/hooks/useReducedMotionPreference";
-import {
-  enterLeft,
-  enterRight,
-  reducedFade,
-  revealUp,
-  s,
-  staggerDelay,
-  stagger as staggerTokens,
-  viewportAmount,
-} from "@/lib/motion";
-
-export type RevealFrom = "up" | "left" | "right";
+import type { CSSProperties, ReactNode } from "react";
+import { MAX_STAGGERED_ITEMS, stagger as staggerTokens } from "@/lib/motion";
 
 export interface RevealProps {
   children: ReactNode;
@@ -24,23 +8,22 @@ export interface RevealProps {
   index?: number;
   /** Named stagger token. Ignored when `stepMs` is given. */
   stagger?: keyof typeof staggerTokens;
-  /** Stagger step in ms, from `runStagger` in lib/motion. */
+  /** Stagger step in ms, from `stagger` in lib/motion. */
   stepMs?: number;
   /** Extra delay before this element, in ms. */
   delayMs?: number;
-  /**
-   * Direction (scroll-motion-choreography): content arrives from the side its column sits on.
-   * "left" and "right" travel 24px (12px on mobile); "up" is the standard 16px rise.
-   */
-  from?: RevealFrom;
-  as?: "div" | "li" | "section" | "article" | "p" | "span";
-  amount?: number;
+  as?: "div" | "li" | "section" | "article" | "p" | "span" | "figure";
+  id?: string;
 }
 
 /**
- * The global entrance: once, at 20% visibility, never exits. "up" rises 16px over 700ms (12px
- * and 500ms on mobile); "left" and "right" slide 24px. Reduced motion uses a 200ms opacity fade
- * with no movement. Without JavaScript the layout's noscript style keeps it visible.
+ * The scroll entrance: a 16px fade-up over 250ms ease-out, once.
+ *
+ * This is markup only (no client JavaScript of its own), so server components can use it. The CSS
+ * lives in app/globals.css (`[data-reveal]`), and one shared IntersectionObserver
+ * (components/ui/RevealObserver.tsx) marks each element `data-revealed` when it enters the
+ * viewport. Content is hidden only once the layout script has put `.js` on <html>, so it is always
+ * visible without JavaScript, and never hidden under reduced motion.
  */
 export function Reveal({
   children,
@@ -49,31 +32,16 @@ export function Reveal({
   stagger = "cards",
   stepMs,
   delayMs = 0,
-  from = "up",
-  as = "div",
-  amount = viewportAmount.reveal,
+  as: Tag = "div",
+  id,
 }: RevealProps) {
-  const desktop = useMediaQuery(mediaQueries.md, true);
-  const reduced = useReducedMotionPreference();
-  const delay = staggerDelay(index, stepMs ?? staggerTokens[stagger]) + s(delayMs);
-  const variants = reduced
-    ? reducedFade
-    : from === "left"
-      ? enterLeft(!desktop, delay)
-      : from === "right"
-        ? enterRight(!desktop, delay)
-        : revealUp(!desktop, delay);
-  const Component = motion[as];
+  const step = stepMs ?? staggerTokens[stagger];
+  const delay = Math.min(index, MAX_STAGGERED_ITEMS - 1) * step + delayMs;
+  const style =
+    delay > 0 ? ({ "--reveal-delay": `${String(delay)}ms` } as CSSProperties) : undefined;
   return (
-    <Component
-      data-reveal=""
-      className={className}
-      initial="hidden"
-      whileInView="visible"
-      viewport={{ once: true, amount }}
-      variants={variants}
-    >
+    <Tag data-reveal="" id={id} className={className} style={style}>
       {children}
-    </Component>
+    </Tag>
   );
 }

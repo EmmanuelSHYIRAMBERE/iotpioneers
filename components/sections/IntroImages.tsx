@@ -1,22 +1,8 @@
-"use client";
-
-import { useRef } from "react";
 import Image from "next/image";
-import { motion, useScroll, useTransform } from "motion/react";
 import type { EditorialImage } from "@/content/types";
 import { MediaPlaceholder } from "@/components/ui/MediaPlaceholder";
+import { Reveal } from "@/components/ui/Reveal";
 import { VerifyMarker } from "@/components/ui/VerifyMarker";
-import { mediaQueries, useMediaQuery } from "@/hooks/useMediaQuery";
-import { useReducedMotionPreference } from "@/hooks/useReducedMotionPreference";
-import {
-  clipFromRight,
-  clipScaleInner,
-  enterUp,
-  runDistance,
-  s,
-  timing,
-  viewportAmount,
-} from "@/lib/motion";
 
 export interface IntroImagesProps {
   large: EditorialImage;
@@ -42,7 +28,7 @@ function Picture({
         width={image.width}
         height={image.height}
         sizes={sizes}
-        placeholder="empty"
+        loading="lazy"
         className="h-full w-full object-cover"
       />
     );
@@ -52,81 +38,35 @@ function Picture({
 }
 
 /**
- * Layered composition: a framed browser window panel holding a 4:5 photo, and a 3:2 photo
- * overlapping its lower left corner. Clip path reveals; parallax at md and up (off with reduced motion).
+ * Layered composition: a 4:5 photo on the right and a 3:2 photo overlapping its lower left corner,
+ * each with a 1px border and a soft shadow. Aspect ratios are fixed in CSS, so the space is held
+ * before the images load (no layout shift). Both fade up once on scroll; nothing else moves.
  */
 export function IntroImages({ large, small, annotation, annotationVerified }: IntroImagesProps) {
-  const ref = useRef<HTMLDivElement>(null);
-  const desktop = useMediaQuery(mediaQueries.md, true);
-  const reduced = useReducedMotionPreference();
-  const parallax = desktop && !reduced;
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
-  // Parallax 40px on the panel and 80px on the small photo (md and up).
-  const largeY = useTransform(scrollYProgress, [0, 1], [0, -runDistance.parallaxMedium]);
-  const smallY = useTransform(scrollYProgress, [0, 1], [0, -runDistance.parallaxLarge]);
-  // Reduced motion renders the finished state: no clip, no scale, no rise.
-  const start = reduced ? false : "hidden";
-
   return (
-    <div ref={ref} className="relative pb-12 md:pb-16">
-      {/* The unclipped wrapper is what the viewport observer watches: an element hidden by its own
-          clip-path has no visible area, so observing it directly never triggers the reveal. */}
-      <motion.div
-        style={parallax ? { y: largeY } : {}}
-        className="relative ml-auto w-[82%] md:w-[70%] lg:w-[84%]"
-        initial={start}
-        whileInView="visible"
-        viewport={{ once: true, amount: viewportAmount.reveal }}
-      >
+    <div className="relative pb-16">
+      <Reveal className="relative ml-auto w-[84%] md:w-[72%] lg:w-[84%]">
         <VerifyMarker verified={large.verified}>
-          {/* Framed "browser window" panel (reference-ui-patterns): a navy900 frame with a top bar
-              of three dots and a 2px gold accent line, holding the large photo. */}
-          <motion.div
-            data-reveal=""
-            className="relative overflow-hidden rounded-frame bg-navy-900 shadow-hover"
-            // The panel sits in the right column, so it clips in from the right.
-            variants={clipFromRight(!desktop)}
-          >
-            <div aria-hidden="true" className="flex h-9 items-center gap-2 px-4">
-              <span className="size-2 rounded-full bg-slate-400/50" />
-              <span className="size-2 rounded-full bg-slate-400/50" />
-              <span className="size-2 rounded-full bg-slate-400/50" />
-            </div>
-            <div aria-hidden="true" className="h-0.5 bg-bright-gold" />
-            <div className="relative aspect-[4/5] overflow-hidden">
-              <motion.div className="h-full w-full" variants={clipScaleInner(!desktop)}>
-                <Picture
-                  image={large}
-                  variant="bench"
-                  sizes="(min-width: 1024px) 40vw, (min-width: 768px) 70vw, 82vw"
-                />
-              </motion.div>
-            </div>
-          </motion.div>
+          <div className="aspect-[4/5] overflow-hidden rounded-lg border border-line bg-subtle shadow-md">
+            <Picture
+              image={large}
+              variant="bench"
+              sizes="(min-width: 1024px) 40vw, (min-width: 768px) 70vw, 84vw"
+            />
+          </div>
         </VerifyMarker>
-      </motion.div>
+      </Reveal>
 
-      <motion.div
-        style={parallax ? { y: smallY } : {}}
-        className="absolute bottom-0 left-0 w-[58%] translate-y-8 md:w-[46%] md:translate-y-12 lg:w-[52%]"
-        initial={start}
-        whileInView="visible"
-        viewport={{ once: true, amount: viewportAmount.reveal }}
-      >
+      <Reveal index={1} className="absolute bottom-0 left-0 w-[56%] md:w-[44%] lg:w-[52%]">
         <VerifyMarker verified={small.verified}>
-          <motion.div
-            data-reveal=""
-            className="aspect-[3/2] overflow-hidden rounded-card border-4 border-cloud-50"
-            // The small photo rises from below, 200ms after the panel.
-            variants={enterUp(!desktop, s(timing.secondImageDelay))}
-          >
-            <Picture image={small} variant="board" sizes="(min-width: 1024px) 25vw, 58vw" />
-          </motion.div>
+          <div className="aspect-[3/2] overflow-hidden rounded-md border-4 border-canvas bg-subtle shadow-lg">
+            <Picture image={small} variant="board" sizes="(min-width: 1024px) 25vw, 56vw" />
+          </div>
         </VerifyMarker>
-        <VerifyMarker verified={annotationVerified} className="mt-3">
-          <p className="font-mono text-small text-slate-600">{annotation}</p>
+        <VerifyMarker verified={annotationVerified} className="mt-2">
+          <p className="label text-fg-muted">{annotation}</p>
         </VerifyMarker>
-      </motion.div>
+      </Reveal>
     </div>
   );
 }

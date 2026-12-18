@@ -27,7 +27,7 @@ export function TweenNumber({ value, decimals, instant = false }: TweenNumberPro
     }
     const controls = animate(from, value, {
       duration: s(timing.dataTween),
-      ease: ease.standard,
+      ease: ease.out,
       onUpdate: (latest) => {
         node.textContent = latest.toFixed(decimals);
       },

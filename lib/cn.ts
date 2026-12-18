@@ -4,31 +4,16 @@ import { extendTailwindMerge } from "tailwind-merge";
 /**
  * Custom theme values from app/globals.css (@theme). tailwind-merge only knows Tailwind's default
  * scale, so without this it reads e.g. `text-display-l` as a text colour and deletes it when a
- * colour class such as `text-cloud-50` follows (audit issue 3). Keep these lists in step with the
- * @theme block; tests/unit/cn.test.ts checks every one.
+ * colour class such as `text-fg` follows. Keep these lists in step with the @theme block;
+ * tests/unit/cn.test.ts checks every one.
  */
 export const customTheme = {
-  text: [
-    "display-xl",
-    "display-l",
-    "h3",
-    "row-title",
-    "reading",
-    "h4",
-    "lead",
-    "body",
-    "body-lg",
-    "small",
-    "legal",
-    "eyebrow",
-    "data",
-    "menu",
-  ],
-  radius: ["tag", "button", "card", "frame"],
-  shadow: ["rest", "hover", "highlight"],
-  ease: ["out-expo", "standard", "in", "in-out-sine"],
-  animate: ["pulse-dot", "scroll-cue", "shimmer", "breathe", "spin-ring", "bob", "centre-pulse"],
-  container: ["dashboard", "page", "wide", "cta", "lead", "prose"],
+  text: ["display-xl", "display-l", "h3", "h4", "lead", "body", "small"],
+  radius: ["sm", "md", "lg"],
+  shadow: ["sm", "md", "lg"],
+  ease: ["out", "in-out-sine"],
+  animate: ["pulse-dot", "shimmer", "spin-ring", "bob"],
+  container: ["page", "dashboard", "lead", "prose"],
 } as const;
 
 const twMerge = extendTailwindMerge({

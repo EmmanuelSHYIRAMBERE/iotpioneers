@@ -8,7 +8,6 @@ export interface ErrorStateProps {
   retry?: ReactNode;
   /** A link that always works, such as the product site. */
   fallback?: ReactNode;
-  tone?: "onLight" | "onDark";
   className?: string;
 }
 
@@ -26,34 +25,19 @@ function DisconnectedNode() {
 }
 
 /** Announces itself (alert role) and always offers a way forward. */
-export function ErrorState({
-  title,
-  message,
-  retry,
-  fallback,
-  tone = "onLight",
-  className,
-}: ErrorStateProps) {
-  const dark = tone === "onDark";
+export function ErrorState({ title, message, retry, fallback, className }: ErrorStateProps) {
   return (
     <div
       role="alert"
       className={cn(
-        "flex flex-col items-start gap-4 rounded-card border p-8",
-        dark
-          ? "border-line-dark bg-navy-900 text-slate-400"
-          : "border-slate-200 bg-white text-slate-600",
+        "flex flex-col items-start gap-4 rounded-lg border border-line bg-raised p-8 text-fg-muted",
         className,
       )}
     >
-      <span className="text-red-400">
+      <span className="text-error">
         <DisconnectedNode />
       </span>
-      {title ? (
-        <p className={cn("font-display text-h4", dark ? "text-cloud-50" : "text-navy-950")}>
-          {title}
-        </p>
-      ) : null}
+      {title ? <p className="font-display text-h4 text-fg">{title}</p> : null}
       <p className="text-body">{message}</p>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         {retry}

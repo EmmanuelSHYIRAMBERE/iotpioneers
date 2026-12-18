@@ -1,20 +1,25 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
+import { Inter, Space_Grotesk } from "next/font/google";
 import { contact } from "@/content/contact";
 import { site } from "@/content/site";
 import { socialLinks } from "@/content/social";
 import { SkipLink } from "@/components/layout/SkipLink";
 import { AnchorHighlight } from "@/components/ui/AnchorHighlight";
 import { MotionProvider } from "@/components/ui/MotionProvider";
+import { RevealObserver } from "@/components/ui/RevealObserver";
 import { buildOrganizationJsonLd } from "@/lib/structuredData";
 import { isPlaceholder, isPreviewMode, resolveSiteUrl } from "@/lib/verification";
-import { REDUCE_MOTION_STORAGE_KEY } from "@/lib/motion";
+import { REDUCE_MOTION_STORAGE_KEY, THEME_STORAGE_KEY } from "@/lib/motion";
 import "./globals.css";
 
+/*
+ * Two typefaces, both variable (one file each covers every weight): Space Grotesk for headings
+ * and Inter for everything else. The former third face (JetBrains Mono) is gone; figures use
+ * Inter's tabular numerals (`.tabular`).
+ */
 const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
   display: "swap",
   variable: "--font-space-grotesk",
   preload: true,
@@ -22,24 +27,22 @@ const spaceGrotesk = Space_Grotesk({
 
 const inter = Inter({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
   display: "swap",
   variable: "--font-inter",
   preload: true,
 });
 
-// Data font is used below the fold and in small labels only: not preloaded.
-const jetBrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  display: "swap",
-  variable: "--font-jetbrains-mono",
-  preload: false,
-});
-
 const preview = isPreviewMode();
 const siteUrl = resolveSiteUrl(site.siteUrl.text);
 
+/*
+ * Icons and share images come from the file conventions in app/, which Next.js links in <head>
+ * itself (they override any `icons` or `images` given here):
+ * - favicon.ico (16, 32 and 48px), icon.png (192px) and apple-icon.png (180px, opaque): the logo
+ *   mark from the lockup in bright gold on navy (the old icon.svg was a placeholder node motif);
+ * - manifest.ts: /manifest.webmanifest with 192, 512 and maskable 512px copies in public/icons;
+ * - opengraph-image.tsx and twitter-image.tsx: the same 1200 by 630 card for both.
+ */
 export const metadata: Metadata = {
   metadataBase: siteUrl,
   title: site.metaTitle.text,
@@ -66,16 +69,22 @@ export const metadata: Metadata = {
       : { index: true, follow: true },
 };
 
+/* Dark is the default theme whatever the system setting (app/globals.css), so the browser bar and
+   the canvas before the stylesheet applies are navy as well. */
 export const viewport: Viewport = {
-  themeColor: "#ffffff",
-  colorScheme: "light",
+  themeColor: "#0a1020",
+  colorScheme: "dark",
 };
 
-// Applies the footer "Reduce motion" choice before first paint, so nothing flashes into motion.
-const reduceMotionScript = `try{if(localStorage.getItem(${JSON.stringify(REDUCE_MOTION_STORAGE_KEY)})==="true"){document.documentElement.dataset.reduceMotion="true"}}catch(e){}`;
-
-// Without JavaScript, every reveal stays visible.
-const noScriptStyles = `[data-reveal]{opacity:1!important;transform:none!important;clip-path:none!important}`;
+/*
+ * Runs before first paint (tiny, inline, so nothing flashes):
+ * - `js` on <html>: scroll reveals may start hidden (without it, everything stays visible);
+ * - the light theme, if the visitor picked it with the header toggle (dark is the default, set in
+ *   CSS, so it is never stored);
+ * - the footer's "Reduce motion" switch (data-reduce-motion), so loops and pause buttons that key
+ *   off it never flash.
+ */
+const bootScript = `(function(){var d=document.documentElement;d.classList.add("js");try{if(localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)})==="light")d.dataset.theme="light";if(localStorage.getItem(${JSON.stringify(REDUCE_MOTION_STORAGE_KEY)})==="true")d.dataset.reduceMotion="true"}catch(e){}})()`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   const organization = buildOrganizationJsonLd({
@@ -90,14 +99,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="en"
-      className={`${spaceGrotesk.variable} ${inter.variable} ${jetBrainsMono.variable}`}
+      className={`${spaceGrotesk.variable} ${inter.variable}`}
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: reduceMotionScript }} />
-        <noscript>
-          <style>{noScriptStyles}</style>
-        </noscript>
+        <script dangerouslySetInnerHTML={{ __html: bootScript }} />
         {organization ? (
           <script
             type="application/ld+json"
@@ -109,6 +115,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <SkipLink />
         <MotionProvider>{children}</MotionProvider>
         <AnchorHighlight />
+        <RevealObserver />
       </body>
     </html>
   );

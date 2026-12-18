@@ -1,11 +1,7 @@
-"use client";
-
 import Image from "next/image";
-import { motion } from "motion/react";
 import { ArrowUpRight } from "lucide-react";
 import type { ProductIllustrationKey, ProductImage, StockImage } from "@/content/types";
 import { VerifyMarker } from "@/components/ui/VerifyMarker";
-import { useCardTilt } from "@/hooks/useCardTilt";
 import { cn } from "@/lib/cn";
 import { ICON_STROKE } from "@/lib/tokens";
 import { ProductIllustration } from "./ProductIllustration";
@@ -33,9 +29,15 @@ export interface ProductCardProps {
 
 /**
  * One link wraps the whole card (no nested buttons). No prices, stock or ratings. Card system:
- * gold top bar on hover and focus, 4px lift and a pointer tilt of at most 6 degrees on fine
- * pointers. The link's accessible name reads "View <full product name> in the IoT Pioneers Shop"
- * while the visible line stays "View in shop" (audit issue 27).
+ * 16px radius, 1px border, soft shadow; on hover (fine pointers) and keyboard focus it lifts 4px
+ * with a stronger shadow over 200ms (`.card-lift`). The square image box is sized before the
+ * image loads, so nothing shifts. The link's accessible name reads "View <full product name> in
+ * the IoT Pioneers Shop" while the visible line stays "View in shop" (audit issue 27).
+ *
+ * Image treatment (second improvement pass): every picture fills its square. Product photos
+ * (shot on white) sit on a white plate that continues their own background, in both themes, so
+ * they no longer read as a white tile inside a grey one; illustrative stock photos cover the
+ * square; the drawn fallback keeps the neutral plate its strokes are drawn for.
  */
 export function ProductCard({
   name,
@@ -51,49 +53,36 @@ export function ProductCard({
   illustrativeLabel,
   className,
 }: ProductCardProps) {
-  const tilt = useCardTilt();
   const stock = !image && categoryImage?.src ? categoryImage : null;
 
   return (
     <VerifyMarker verified={verified} className={cn("h-full", className)}>
-      <motion.a
+      <a
         href={href}
         target="_blank"
         rel="noopener noreferrer"
         draggable={false}
-        style={tilt.style}
-        onPointerMove={tilt.onPointerMove}
-        onPointerEnter={tilt.onPointerEnter}
-        onPointerLeave={tilt.onPointerLeave}
-        className={cn(
-          "group/card card-topbar relative flex h-full flex-col overflow-hidden rounded-card border border-slate-200 bg-white p-3 shadow-rest",
-          "transition-[translate] duration-300 ease-out-expo focus-visible:-translate-y-1 reduce:focus-visible:translate-y-0",
-        )}
+        className="group/card card-lift flex h-full flex-col rounded-lg border border-line bg-raised p-4 shadow-sm hover:border-line-strong"
       >
-        {/* Shadow and border live on pseudo layers so only opacity animates. */}
         <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 rounded-card opacity-0 shadow-hover transition-opacity duration-300 group-hover/card:opacity-100 group-focus-visible/card:opacity-100"
-        />
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 rounded-card border border-bright-gold opacity-0 transition-opacity duration-300 group-hover/card:opacity-100 group-focus-visible/card:opacity-100"
-        />
-        <span className="relative block aspect-square overflow-hidden rounded-button bg-slate-100">
+          className={cn(
+            "relative block aspect-square overflow-hidden rounded-md",
+            image ? "bg-white" : "bg-subtle",
+          )}
+        >
           {stock?.src ? (
-            <span className="absolute inset-0 block transition-transform duration-500 ease-out-expo group-hover/card:scale-105 group-focus-visible/card:scale-105 reduce:transform-none!">
-              <Image
-                src={stock.src}
-                alt={stock.alt}
-                width={stock.width}
-                height={stock.height}
-                sizes="(min-width: 640px) 256px, 66vw"
-                className="h-full w-full object-cover"
-                draggable={false}
-              />
-            </span>
+            <Image
+              src={stock.src}
+              alt={stock.alt}
+              width={stock.width}
+              height={stock.height}
+              sizes="(min-width: 640px) 248px, 66vw"
+              loading="lazy"
+              className="absolute inset-0 h-full w-full object-cover"
+              draggable={false}
+            />
           ) : (
-            <span className="absolute inset-[12%] block transition-transform duration-500 ease-out-expo group-hover/card:scale-105 group-focus-visible/card:scale-105 reduce:transform-none!">
+            <span className={cn("absolute block", image ? "inset-[6%]" : "inset-[12%]")}>
               {image ? (
                 <Image
                   src={image.src}
@@ -101,6 +90,7 @@ export function ProductCard({
                   width={image.width}
                   height={image.height}
                   sizes="(min-width: 640px) 200px, 50vw"
+                  loading="lazy"
                   className="h-full w-full object-contain"
                   draggable={false}
                 />
@@ -114,24 +104,23 @@ export function ProductCard({
             // from assistive technology to avoid reading it twice.
             <span
               aria-hidden="true"
-              className="absolute bottom-2 left-2 rounded-tag bg-white px-1.5 py-0.5 font-mono text-small text-slate-600"
+              className="absolute bottom-2 left-2 rounded-full bg-canvas px-2 py-0.5 text-small text-fg-muted"
             >
               {illustrativeLabel}
             </span>
           ) : null}
         </span>
-        <span className="relative mt-4 block px-1 font-mono text-small font-medium tracking-[0.1em] text-bright-gold uppercase">
-          {category}
-        </span>{" "}
-        <span className="relative mt-1 line-clamp-2 block min-h-[2.6em] px-1 font-display text-h4 text-navy-950">
+        <span className="label mt-4 block text-accent-text">{category}</span>{" "}
+        <span className="mt-1 line-clamp-2 block min-h-[2.6em] font-display text-h4 text-fg">
           {displayName}
         </span>{" "}
-        <span className="relative mt-auto flex items-center gap-1 px-1 pt-4 text-small font-medium text-bright-gold">
+        <span className="mt-auto flex items-center gap-1 pt-4 text-small font-medium text-accent-text">
           <span>
             {/* Spaces sit outside the hidden spans: accessible name computation trims text at
-                element edges, which would run the words together. */}
+                element edges, which would run the words together. They are ordinary spaces, so
+                around the (out of flow) hidden spans they collapse to one: "View in shop". */}
             View <span className="sr-only">{name}</span> in{" "}
-            <span className="sr-only">the IoT Pioneers</span>&nbsp;shop{" "}
+            <span className="sr-only">the IoT Pioneers</span> shop{" "}
             <span className="sr-only">
               (opens in a new tab), product {position} of {total}
             </span>
@@ -140,10 +129,10 @@ export function ProductCard({
             aria-hidden="true"
             size={16}
             strokeWidth={ICON_STROKE}
-            className="shrink-0 transition-transform duration-200 group-hover/card:translate-x-0.5 group-hover/card:-translate-y-0.5"
+            className="shrink-0 transition-transform duration-150 ease-out group-hover/card:translate-x-0.5 group-hover/card:-translate-y-0.5"
           />
         </span>
-      </motion.a>
+      </a>
     </VerifyMarker>
   );
 }

@@ -3,8 +3,7 @@
 import { useRef, type KeyboardEvent } from "react";
 import { motion } from "motion/react";
 import { cn } from "@/lib/cn";
-import { useReducedMotionPreference } from "@/hooks/useReducedMotionPreference";
-import { enterUp, runStagger, spring, staggerDelay, viewportAmount } from "@/lib/motion";
+import { transition } from "@/lib/motion";
 
 export interface CategoryTab {
   id: string;
@@ -22,12 +21,12 @@ export interface CategoryTabsProps {
 /**
  * Pill filters with the WAI-ARIA tabs pattern (automatic activation, roving tabindex). Arrow keys
  * move between pills, Home and End jump. From md the pills wrap onto more lines, so no category
- * is ever cut off (audit issue 25); on phones they scroll sideways with edge fades. Selected:
- * brightGold with navy text (9.01:1). Default: white, slate200 border, slate600 text (7.58:1).
+ * is ever cut off (audit issue 25); on phones they scroll sideways with edge fades. Selected: gold
+ * fill with navy text (10.04:1) that slides between pills (200ms). Default: a 1px border and muted
+ * text (7.58:1 light, 6.19:1 dark or better).
  */
 export function CategoryTabs({ tabs, value, onChange, panelId, idPrefix }: CategoryTabsProps) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
-  const reduced = useReducedMotionPreference();
   const index = Math.max(
     0,
     tabs.findIndex((tab) => tab.id === value),
@@ -57,18 +56,13 @@ export function CategoryTabs({ tabs, value, onChange, panelId, idPrefix }: Categ
     <div
       role="tablist"
       aria-label="Product categories"
-      className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto [mask-image:linear-gradient(to_right,transparent,#000_20px,#000_calc(100%-20px),transparent)] px-5 py-1 sm:-mx-6 sm:px-6 md:mx-0 md:flex-wrap md:overflow-visible md:[mask-image:none] md:px-0"
+      className="no-scrollbar -mx-[var(--page-pad)] flex gap-2 overflow-x-auto [mask-image:linear-gradient(to_right,transparent,#000_16px,#000_calc(100%-16px),transparent)] px-[var(--page-pad)] py-1 md:mx-0 md:flex-wrap md:overflow-visible md:[mask-image:none] md:px-0"
     >
       {tabs.map((tab, i) => {
         const selected = tab.id === value;
         return (
-          // Pills rise in with a 40ms stagger, once.
-          <motion.button
+          <button
             key={tab.id}
-            initial={reduced ? false : "hidden"}
-            whileInView="visible"
-            viewport={{ once: true, amount: viewportAmount.reveal }}
-            variants={enterUp(false, staggerDelay(i, runStagger.shopPills))}
             ref={(node) => {
               refs.current[i] = node;
             }}
@@ -83,22 +77,22 @@ export function CategoryTabs({ tabs, value, onChange, panelId, idPrefix }: Categ
             }}
             onKeyDown={onKeyDown}
             className={cn(
-              "relative isolate inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 font-display text-[0.9375rem] font-medium whitespace-nowrap transition-colors duration-200",
+              "relative isolate inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-small font-medium whitespace-nowrap transition-colors duration-150 ease-out",
               selected
-                ? "border-bright-gold text-navy-950"
-                : "border-slate-200 bg-white text-slate-600 hover:border-bright-gold hover:text-navy-950",
+                ? "border-accent text-on-accent"
+                : "border-line bg-raised text-fg-muted hover:border-input hover:text-fg",
             )}
           >
             {selected ? (
               <motion.span
                 aria-hidden="true"
                 layoutId={`${idPrefix}-pill`}
-                className="absolute inset-0 -z-10 rounded-full bg-bright-gold"
-                transition={spring.snappy}
+                className="absolute inset-0 -z-10 rounded-full bg-accent"
+                transition={transition.card}
               />
             ) : null}
             {tab.label}
-          </motion.button>
+          </button>
         );
       })}
     </div>

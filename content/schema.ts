@@ -51,6 +51,31 @@ export const productEntrySchema = verifiableSchema.extend({
   ctaLabel: z.string().min(1),
 });
 
+/**
+ * A "Which do you need?" card. An internal CTA must be a section anchor; an external one an https
+ * URL (it opens in a new tab).
+ */
+export const pathCardSchema = verifiableSchema
+  .extend({
+    id: z.enum(["engineering", "iotdatahub", "shop"]),
+    name: visibleString,
+    title: visibleString,
+    bestFor: visibleString,
+    benefits: z.array(visibleString).min(2).max(3),
+    detail: visibleString,
+    ctaLabel: visibleString,
+    ctaAccessibleName: visibleString,
+    href: z.string().min(2),
+    external: z.boolean(),
+  })
+  .refine(
+    (card) =>
+      card.external
+        ? httpsUrl.safeParse(card.href).success
+        : sectionHref.safeParse(card.href).success,
+    "Internal CTAs link to a #section; external CTAs to an https URL",
+  );
+
 export const solutionSchema = verifiableSchema.extend({
   id: z.string().min(1),
   index: z.string().regex(/^\d{2}$/),
@@ -105,7 +130,6 @@ export const contactDetailsSchema = verifiableSchema.extend({
   address: z.string().min(1),
   locality: z.string().min(1),
   countryCode: z.string().length(2),
-  hours: z.string().min(1),
 });
 
 export const socialLinkSchema = verifiableSchema.extend({
@@ -133,6 +157,47 @@ export const featureSchema = verifiableSchema.extend({
   title: z.string().min(1),
   text: z.string().min(1),
   icon: z.enum(["plug", "activity", "chart", "layers", "bell"]),
+});
+
+export const partnerSchema = verifiableSchema.extend({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  logo: z.object({
+    src: z.string().startsWith("/images/partners/"),
+    alt: visibleString,
+    width: z.number().int().positive(),
+    height: z.number().int().positive(),
+  }),
+  displayHeight: z.number().int().min(16).max(96),
+  plate: z.enum(["light", "dark"]).optional(),
+  description: visibleString.optional(),
+  url: httpsUrl.optional(),
+});
+
+export const videoSchema = verifiableSchema.extend({
+  id: z.string().min(1),
+  youtubeId: z.string().regex(/^[A-Za-z0-9_-]{11}$/, "A YouTube video id has 11 characters"),
+  title: visibleString,
+  description: visibleString,
+  tag: visibleString,
+  poster: z.object({
+    src: z.string().startsWith("/images/videos/"),
+    width: z.number().int().positive(),
+    height: z.number().int().positive(),
+  }),
+});
+
+export const processStepSchema = verifiableSchema.extend({
+  id: z.string().min(1),
+  index: z.string().regex(/^\d{2}$/),
+  title: visibleString,
+  text: visibleString,
+});
+
+export const faqItemSchema = verifiableSchema.extend({
+  id: z.string().min(1),
+  question: visibleString,
+  answer: visibleString,
 });
 
 /** Stand-in photographs (content/images.ts). */
@@ -176,25 +241,54 @@ export const contentSchemas: Record<string, z.ZodType> = {
     eyebrow: z.string().min(1),
     title: z.string().min(1),
     lead: visibleString,
-    caption: z.string().min(1),
-    needsHeader: z.string().min(1),
-    ctaRowLabel: z.string().min(1),
+    groupLabel: visibleString,
+    bestForLabel: visibleString,
   }),
-  "pathTable.pathNeeds": z.array(z.object({ id: z.string(), label: z.string().min(1) })).length(3),
-  "pathTable.pathOfferings": z
-    .array(
-      verifiableSchema.extend({
-        id: z.enum(["engineering", "iotdatahub", "shop"]),
-        name: z.string().min(1),
-        serves: z.array(z.string()),
-        ctaLabel: z.string().min(1),
-        ctaAccessibleName: z.string().min(1),
-        href: z.string().min(1),
-        external: z.boolean(),
-      }),
-    )
-    .length(3),
+  "pathTable.pathCards": z
+    .array(pathCardSchema)
+    .length(3)
+    .refine(
+      (cards) => new Set(cards.map((card) => card.id)).size === cards.length,
+      "Each offering has exactly one card",
+    ),
   "social.socialLinks": z.array(socialLinkSchema),
+  "partners.partnersHeading": verifiableSchema.extend({
+    eyebrow: z.string().min(1),
+    title: visibleString,
+    linkLabel: visibleString,
+  }),
+  "partners.partners": z.array(partnerSchema).max(12),
+  "videos.videosHeading": verifiableSchema.extend({
+    eyebrow: z.string().min(1),
+    title: visibleString,
+    lead: visibleString,
+    playLabel: visibleString,
+    closeLabel: visibleString,
+  }),
+  "videos.videos": z.array(videoSchema).min(1).max(12),
+  "process.processHeading": verifiableSchema.extend({
+    eyebrow: z.string().min(1),
+    title: visibleString,
+    lead: visibleString,
+  }),
+  "process.processSteps": z.array(processStepSchema).length(3),
+  "faq.faqHeading": verifiableSchema.extend({
+    eyebrow: z.string().min(1),
+    title: visibleString,
+    lead: visibleString,
+  }),
+  "faq.faqItems": z.array(faqItemSchema).min(3).max(10),
+  "newsletter.newsletter": verifiableSchema.extend({
+    title: visibleString,
+    text: visibleString,
+    inputLabel: visibleString,
+    placeholder: z.string().min(1),
+    submitLabel: visibleString,
+    submittingLabel: visibleString,
+    invalidMessage: visibleString,
+    successMessage: visibleString,
+    subject: z.string().min(1),
+  }),
   "site.site": z.object({
     name: verifiableTextSchema,
     legalName: verifiableTextSchema,
@@ -206,6 +300,11 @@ export const contentSchemas: Record<string, z.ZodType> = {
       src: z.string().startsWith("/images/brand/"),
       width: z.number().int().positive(),
       height: z.number().int().positive(),
+      onDark: z.object({
+        src: z.string().startsWith("/images/brand/"),
+        width: z.number().int().positive(),
+        height: z.number().int().positive(),
+      }),
     }),
     flags: verifiableSchema.extend({ imigongoTexture: z.boolean() }),
   }),

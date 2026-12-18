@@ -27,8 +27,21 @@ export interface NavItem {
   external: boolean;
 }
 
+/**
+ * Page sections, in page order (app/page.tsx). "process" (How we work) and "faq" left the homepage
+ * in the second improvement pass; their content files stay in the repo.
+ */
 export type SectionId =
-  "top" | "about" | "solutions" | "iotdatahub" | "shop" | "paths" | "why" | "contact";
+  | "top"
+  | "about"
+  | "partners"
+  | "why"
+  | "solutions"
+  | "videos"
+  | "iotdatahub"
+  | "shop"
+  | "paths"
+  | "contact";
 
 export interface ProductEntry extends Verifiable {
   id: "iotdatahub" | "shop";
@@ -110,7 +123,6 @@ export interface ContactDetails extends Verifiable {
   address: string;
   locality: string;
   countryCode: string;
-  hours: string;
 }
 
 export type SocialPlatform = "linkedin" | "instagram" | "youtube" | "facebook" | "x" | "github";
@@ -190,18 +202,77 @@ export interface StockImage extends Verifiable {
   illustrative: boolean;
 }
 
-export interface PathNeed {
+/* -------------------------------------------------------------------------------------------
+ * UI redesign types.
+ * ----------------------------------------------------------------------------------------- */
+
+/** An organisation in the partner logo band. Only owner-supplied logos; never invented. */
+export interface Partner extends Verifiable {
   id: string;
-  label: string;
+  name: string;
+  logo: ProductImage;
+  /** Rendered height in px, set per logo so marks of different shapes look the same size. */
+  displayHeight: number;
+  /**
+   * Plate behind the logo: "light" (white) for artwork on an opaque white background, "dark"
+   * (navy) for light artwork on transparency. Default "light".
+   */
+  plate?: "light" | "dark";
+  /** One line about the organisation. Shown only when the owner has supplied it. */
+  description?: string;
+  /** Official website. Linked only when the owner has supplied and confirmed it. */
+  url?: string;
 }
 
-/** A column of the "Which do you need?" table: one of IoT Pioneers' own offerings. */
-export interface PathOffering extends Verifiable {
+/** A demonstration video, played from YouTube's privacy-enhanced domain on request. */
+export interface VideoItem extends Verifiable {
+  id: string;
+  /** The YouTube video id (the `v` parameter). */
+  youtubeId: string;
+  title: string;
+  description: string;
+  /** Short topic tag, such as "Sensors" or "Control". */
+  tag: string;
+  /**
+   * Local 16:9 poster, so the page requests nothing from YouTube until a video is played. It is
+   * decorative: the play button is named after the video.
+   */
+  poster: { src: string; width: number; height: number };
+}
+
+/** One step of "How we work". */
+export interface ProcessStep extends Verifiable {
+  id: string;
+  index: string;
+  title: string;
+  text: string;
+}
+
+/** One FAQ entry. Answers restate facts that are already on the page. */
+export interface FaqItem extends Verifiable {
+  id: string;
+  question: string;
+  answer: string;
+}
+
+/**
+ * A "Which do you need?" card: one of IoT Pioneers' own offerings (second improvement pass; it
+ * replaces the comparison table's PathNeed rows and PathOffering columns).
+ */
+export interface PathCard extends Verifiable {
   id: "engineering" | "iotdatahub" | "shop";
+  /** The offering's name, shown as a small label above the heading. */
   name: string;
-  /** Need ids this offering serves. */
-  serves: readonly string[];
+  /** Outcome-led heading (the former table row). */
+  title: string;
+  /** Who the offering suits, after the heading's "Best for" label. */
+  bestFor: string;
+  /** Two or three benefits, each taken from copy already on the site. */
+  benefits: readonly string[];
+  /** One more line, revealed when the card is hovered, focused or chosen (always shown on phones). */
+  detail: string;
   ctaLabel: string;
+  /** The CTA's accessible name: it names the destination ("(opens in a new tab)" is added). */
   ctaAccessibleName: string;
   href: string;
   external: boolean;

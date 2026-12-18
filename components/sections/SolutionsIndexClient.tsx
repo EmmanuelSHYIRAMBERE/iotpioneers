@@ -6,20 +6,13 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight } from "lucide-react";
 import { solutionImages } from "@/content/images";
 import type { Solution } from "@/content/types";
+import { Reveal } from "@/components/ui/Reveal";
 import { VerifyMarker } from "@/components/ui/VerifyMarker";
 import { SolutionIllustration } from "@/components/visuals/SolutionIllustrations";
 import { useInView } from "@/hooks/useInView";
 import { useReducedMotionPreference } from "@/hooks/useReducedMotionPreference";
 import { cn } from "@/lib/cn";
-import {
-  ease,
-  enterLeft,
-  runStagger,
-  runTiming,
-  s,
-  staggerDelay,
-  viewportAmount,
-} from "@/lib/motion";
+import { ease, timing, s } from "@/lib/motion";
 import { ICON_STROKE } from "@/lib/tokens";
 
 export interface SolutionsIndexClientProps {
@@ -32,11 +25,14 @@ function pad(value: number): string {
 }
 
 /**
- * The capability panel (improvement run 2, task 7): a navy900 frame with the capability photo at
- * full colour under a navy gradient (60% at the top, 90% at the bottom, so every text pair passes
- * AA; measurements in docs/05), a header row (FIG, name, progress), the line drawing in brightGold
- * and cyan with travelling packets, and the deliverables as gold outline tags. Decorative here:
- * the list beside it carries the same content for assistive technology.
+ * The capability panel: a navy frame with the capability photo as a cool monochrome texture (35%
+ * grayscale over the brand navy, so it never turns muddy) under a light navy vignette, a header
+ * row (FIG, name, progress) and the line drawing in gold and cyan with travelling packets. The
+ * header text stays above 4.5:1 even over a white pixel (35% white over navy is about #606470, and
+ * the vignette darkens the top further). The deliverables show once, as the tags beside the panel
+ * (second improvement pass: the panel's own gold tags repeated them, amber on grey, below AA). A
+ * `.theme-dark` region: navy in both themes, so its tokens resolve to their dark values.
+ * Decorative here: the text beside it carries the same content for assistive technology.
  */
 function CapabilityPanel({
   solution,
@@ -59,7 +55,7 @@ function CapabilityPanel({
       aria-hidden="true"
       data-capability-panel={solution.id}
       className={cn(
-        "relative isolate flex flex-col overflow-hidden rounded-frame bg-navy-900 text-cloud-50 shadow-hover",
+        "theme-dark relative isolate flex flex-col overflow-hidden rounded-lg border border-line bg-neutral-950 text-fg shadow-lg",
         className,
       )}
     >
@@ -69,17 +65,17 @@ function CapabilityPanel({
           alt=""
           fill
           sizes="(min-width: 1024px) 40vw, 100vw"
-          className="-z-20 object-cover"
+          className="-z-20 object-cover opacity-35 grayscale"
         />
       ) : null}
-      <div className="absolute inset-0 -z-10 bg-linear-to-b from-navy-950/60 via-navy-950/70 to-navy-950/90" />
+      <div className="absolute inset-0 -z-10 bg-linear-to-b from-neutral-950/60 via-neutral-950/10 to-neutral-950/50" />
 
-      <div className="flex items-center justify-between gap-3 px-5 pt-5">
-        <p className="label-mono min-w-0 truncate text-cloud-50">
+      <div className="flex items-center justify-between gap-4 px-6 pt-6">
+        <p className="label min-w-0 truncate text-fg">
           FIG. {solution.index} · {solution.title}
         </p>
         <div className="flex shrink-0 items-center gap-2">
-          <span className="label-mono text-cloud-50">
+          <span className="label text-fg">
             {pad(position)} / {pad(total)}
           </span>
           <span className="flex gap-1">
@@ -88,7 +84,7 @@ function CapabilityPanel({
                 key={index}
                 className={cn(
                   "size-1.5 rounded-full",
-                  index + 1 === position ? "bg-bright-gold" : "bg-cloud-50/30",
+                  index + 1 === position ? "bg-accent" : "bg-white/30",
                 )}
               />
             ))}
@@ -96,7 +92,7 @@ function CapabilityPanel({
         </div>
       </div>
 
-      <div className="flex min-h-0 flex-1 items-center justify-center px-6 py-4">
+      <div className="flex min-h-0 flex-1 items-center justify-center px-6 pt-4 pb-6">
         <SolutionIllustration
           kind={solution.illustration}
           tone="dark"
@@ -105,17 +101,6 @@ function CapabilityPanel({
           className="max-h-full"
         />
       </div>
-
-      <ul className="flex flex-wrap gap-2 px-5 pb-5">
-        {solution.deliverables.map((item) => (
-          <li
-            key={item}
-            className="rounded-tag border border-bright-gold/60 px-2 py-0.5 font-mono text-small text-bright-gold"
-          >
-            {item}
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }
@@ -124,14 +109,14 @@ function DiscussLink({ solution }: { solution: Solution }) {
   return (
     <a
       href="#contact"
-      className="group/link mt-6 inline-flex min-h-11 items-center gap-2 font-medium text-bright-gold"
+      className="group/link mt-6 inline-flex min-h-11 items-center gap-2 rounded-sm font-medium text-accent-text underline-offset-4 hover:underline"
     >
       {solution.ctaLabel}
       <ArrowRight
         aria-hidden="true"
         size={16}
         strokeWidth={ICON_STROKE}
-        className="transition-transform duration-200 group-hover/link:translate-x-1"
+        className="transition-transform duration-150 ease-out group-hover/link:translate-x-0.5"
       />
     </a>
   );
@@ -139,11 +124,11 @@ function DiscussLink({ solution }: { solution: Solution }) {
 
 function Deliverables({ items }: { items: readonly string[] }) {
   return (
-    <ul aria-label="Example deliverables" className="mt-5 flex flex-wrap gap-2">
+    <ul aria-label="Example deliverables" className="mt-4 flex flex-wrap gap-2">
       {items.map((item) => (
         <li
           key={item}
-          className="rounded-tag border border-slate-300 bg-slate-100 px-2.5 py-1 font-mono text-small text-navy-950"
+          className="inline-flex min-h-8 items-center rounded-full border border-line bg-raised px-4 text-small text-fg"
         >
           {item}
         </li>
@@ -169,7 +154,6 @@ export function SolutionsIndexClient({ solutions }: SolutionsIndexClientProps) {
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const panelRef = useRef<HTMLDivElement>(null);
   const panelInView = useInView(panelRef);
-  const start = reduced ? false : "hidden";
 
   // The item crossing a thin band (2% of the viewport) at its centre is the active one; a
   // zero-height band is never reported as intersecting in WebKit. Below lg the
@@ -222,15 +206,9 @@ export function SolutionsIndexClient({ solutions }: SolutionsIndexClientProps) {
   // Both layouts are in the server HTML and switch with CSS at lg, so hydration never changes the
   // page height (a JavaScript switch moved everything below by about 4000px after load).
   const cards = (
-    <ol className="flex flex-col gap-10 lg:hidden">
+    <ol className="flex flex-col gap-12 lg:hidden">
       {solutions.map((solution, index) => (
-        <motion.li
-          key={solution.id}
-          initial={start}
-          whileInView="visible"
-          viewport={{ once: true, amount: viewportAmount.cards }}
-          variants={enterLeft(true)}
-        >
+        <Reveal as="li" key={solution.id}>
           <VerifyMarker verified={solution.verified}>
             <CapabilityPanel
               solution={solution}
@@ -240,15 +218,15 @@ export function SolutionsIndexClient({ solutions }: SolutionsIndexClientProps) {
               pulsing
               className="aspect-[4/3]"
             />
-            <h3 className="mt-5 flex items-baseline gap-4">
-              <span className="font-mono text-small text-slate-600">{solution.index}</span>
-              <span className="font-display text-row-title text-navy-950">{solution.title}</span>
+            <h3 className="mt-6 flex items-baseline gap-4">
+              <span className="tabular text-small text-fg-muted">{solution.index}</span>
+              <span className="font-display text-h3 text-fg">{solution.title}</span>
             </h3>
-            <p className="mt-3 max-w-prose text-body text-slate-600">{solution.summary}</p>
+            <p className="mt-2 max-w-prose text-body text-fg-muted">{solution.summary}</p>
             <Deliverables items={solution.deliverables} />
             <DiscussLink solution={solution} />
           </VerifyMarker>
-        </motion.li>
+        </Reveal>
       ))}
     </ol>
   );
@@ -257,7 +235,7 @@ export function SolutionsIndexClient({ solutions }: SolutionsIndexClientProps) {
     <>
       {cards}
       <div className="grid-page hidden lg:grid">
-        <ol className="col-span-6 border-t border-slate-200">
+        <ol className="col-span-6 border-t border-line">
           {solutions.map((solution, index) => {
             const open = solution.id === active?.id;
             const headerId = `solution-${solution.id}-header`;
@@ -271,25 +249,16 @@ export function SolutionsIndexClient({ solutions }: SolutionsIndexClientProps) {
                 data-solution-id={solution.id}
                 data-active={open || undefined}
                 // Every item has the same layout active or not, so activation never shifts the list.
-                className="relative flex flex-col justify-center border-b border-slate-200 py-6"
+                className="relative flex flex-col justify-center border-b border-line py-6"
               >
-                <motion.div
-                  className="relative"
-                  initial={start}
-                  whileInView="visible"
-                  viewport={{ once: true, amount: viewportAmount.reveal }}
-                  variants={enterLeft(false, staggerDelay(index, runStagger.solutionRows))}
-                >
-                  {/* Gold left bar on the active item. */}
-                  <motion.span
+                <Reveal className="relative" index={index} stagger="rows">
+                  {/* Gold left bar on the active item (CSS transform, 200ms). */}
+                  <span
                     aria-hidden="true"
-                    className="absolute top-0 bottom-0 left-0 w-0.5 origin-top bg-bright-gold"
-                    initial={false}
-                    animate={{ scaleY: open ? 1 : 0 }}
-                    transition={{
-                      duration: s(runTiming.illustrationCrossfade),
-                      ease: ease.outExpo,
-                    }}
+                    className={cn(
+                      "absolute top-0 bottom-0 left-0 w-0.5 origin-top bg-accent transition-transform duration-200 ease-out",
+                      open ? "scale-y-100" : "scale-y-0",
+                    )}
                   />
                   <VerifyMarker verified={solution.verified}>
                     <h3>
@@ -307,15 +276,15 @@ export function SolutionsIndexClient({ solutions }: SolutionsIndexClientProps) {
                         onKeyDown={(event) => {
                           onKeyDown(event, index);
                         }}
-                        className="group flex min-h-11 w-full items-center gap-6 py-4 pr-1 pl-5 text-left"
+                        className="group flex min-h-11 w-full items-center gap-4 rounded-sm py-4 pr-1 pl-6 text-left"
                       >
-                        <span className="font-mono text-small text-slate-600">
+                        <span className="tabular w-8 shrink-0 text-small text-fg-muted">
                           {solution.index}
                         </span>
                         <span
                           className={cn(
-                            "flex-1 font-display text-row-title transition-colors duration-200",
-                            open ? "text-bright-gold" : "text-navy-950 group-hover:text-bright-gold",
+                            "flex-1 font-display text-h3 transition-colors duration-150 ease-out",
+                            open ? "text-accent-text" : "text-fg group-hover:text-accent-text",
                           )}
                         >
                           {solution.title}
@@ -334,17 +303,17 @@ export function SolutionsIndexClient({ solutions }: SolutionsIndexClientProps) {
                       initial={false}
                       animate={{ opacity: open ? 1 : 0 }}
                       transition={{
-                        duration: reduced ? 0 : s(runTiming.illustrationCrossfade),
-                        ease: ease.standard,
+                        duration: reduced ? 0 : s(timing.illustrationCrossfade),
+                        ease: ease.out,
                       }}
-                      className={cn("pr-1 pb-6 pl-[4.25rem]", !open && "pointer-events-none")}
+                      className={cn("pr-1 pb-6 pl-18", !open && "pointer-events-none")}
                     >
-                      <p className="max-w-prose text-body text-slate-600">{solution.summary}</p>
+                      <p className="max-w-prose text-body text-fg-muted">{solution.summary}</p>
                       <Deliverables items={solution.deliverables} />
                       <DiscussLink solution={solution} />
                     </motion.div>
                   </VerifyMarker>
-                </motion.div>
+                </Reveal>
               </li>
             );
           })}
@@ -366,8 +335,8 @@ export function SolutionsIndexClient({ solutions }: SolutionsIndexClientProps) {
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{
-                    duration: reduced ? 0 : s(runTiming.illustrationCrossfade),
-                    ease: ease.standard,
+                    duration: reduced ? 0 : s(timing.illustrationCrossfade),
+                    ease: ease.out,
                   }}
                 >
                   <CapabilityPanel

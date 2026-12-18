@@ -42,7 +42,7 @@ export function Sparkline({ values, stroke, drawn, width = 72, height = 24 }: Sp
         strokeLinejoin="round"
         initial={false}
         animate={{ pathLength: drawn ? 1 : 0 }}
-        transition={{ duration: s(timing.chartDraw / 2), ease: ease.outExpo }}
+        transition={{ duration: s(timing.chartDraw / 2), ease: ease.out }}
       />
     </svg>
   );

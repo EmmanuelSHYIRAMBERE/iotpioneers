@@ -1,13 +1,21 @@
 "use client";
 
 import { useEffect, useRef, type ComponentType } from "react";
-import { Cpu, Thermometer, Wifi, type LucideProps } from "lucide-react";
+import {
+  Cloud,
+  Cpu,
+  Droplets,
+  Router,
+  Thermometer,
+  Wifi,
+  type LucideProps,
+} from "lucide-react";
+import { useAmbientMotion, type AmbientMotion } from "@/hooks/useAmbientMotion";
 import { useInView } from "@/hooks/useInView";
 import { mediaQueries, useMediaQuery } from "@/hooks/useMediaQuery";
 import { usePageVisibility } from "@/hooks/usePageVisibility";
-import { useManualReducedMotion } from "@/hooks/useReducedMotionPreference";
 import { cn } from "@/lib/cn";
-import { duration, globe, timing } from "@/lib/motion";
+import { globe, timing } from "@/lib/motion";
 import { ICON_STROKE } from "@/lib/tokens";
 import { StaticGlobe } from "./StaticNetwork";
 import {
@@ -26,7 +34,18 @@ export interface ConnectedGlobeProps {
   className?: string;
 }
 
-const ORBIT_ICONS: readonly ComponentType<LucideProps>[] = [Cpu, Wifi, Thermometer];
+/**
+ * The devices on the orbits, two per orbit in orbit order (globe.devicesPerOrbit): sensors and a
+ * microcontroller collect readings, Wi-Fi and a gateway carry them, the cloud is the platform.
+ */
+const DEVICE_ICONS: readonly ComponentType<LucideProps>[] = [
+  Thermometer,
+  Wifi,
+  Droplets,
+  Router,
+  Cpu,
+  Cloud,
+];
 const DEG = Math.PI / 180;
 /** Pixels of horizontal movement before a touch counts as a drag (vertical scroll stays free). */
 const DRAG_SLOP = 8;
@@ -36,20 +55,29 @@ const DRAG_DOMINANCE = 1.5;
 type GlobeState = "loading" | "running" | "paused" | "static";
 
 /**
- * Motion modes (improvement run 2):
- * - "full": 40s turn, orbits, packets, edge connections, pointer tilt and touch drag.
- * - "gentle" (system reduced motion): 120s turn with arcs drawn; no orbits, packets or edges.
- * - "frozen" (footer "Reduce motion" switch): the static frame. This is the pause control.
+ * Motion modes (hooks/useAmbientMotion; second improvement pass, replacing "all motion off under
+ * reduced motion", which left the globe frozen for every visitor with Windows "Show animations"
+ * off):
+ * - "full": one turn in 40s, orbiting devices with their uplinks and data packets, arc packets,
+ *   pointer tilt and touch drag.
+ * - "gentle" (the system's reduced motion setting): one turn in 75s, orbits, uplink packets and
+ *   the Kigali ring at 0.6 of their speed, 30 frames per second, no pointer tilt or drag. The
+ *   hero's pause button stays visible.
+ * - "off" (the site's own "Reduce motion" switch): the still frame, Kigali facing, arcs and device
+ *   links drawn, nothing moving.
+ * The hero's pause button (remembered between visits) holds the current frame in either moving
+ * mode.
  */
-type GlobeMode = "full" | "gentle" | "frozen";
-
-const REDUCED_QUERY = "(prefers-reduced-motion: reduce)";
+type GlobeMode = AmbientMotion;
 
 interface DrawOptions {
   animated: boolean;
   orbits: boolean;
   edges: boolean;
 }
+
+/** The still frame: devices, arcs and device links drawn, no packets or rings. */
+const STILL_FRAME: DrawOptions = { animated: false, orbits: true, edges: true };
 
 function markState(wrapper: HTMLElement | null, value: GlobeState): void {
   wrapper?.setAttribute("data-globe-state", value);
@@ -58,9 +86,10 @@ function markState(wrapper: HTMLElement | null, value: GlobeState): void {
 /**
  * The hero's connected globe (connected-globe-hero skill): Canvas 2D dotted Earth with Kigali as
  * the origin of every arc. Decorative and hidden from assistive technology. It turns continuously
- * and only pauses off screen or in a hidden tab, resuming from the same angle. See `GlobeMode` for
- * the reduced motion behaviour. `data-globe-state` reports "loading", "running", "paused" or
- * "static"; `data-globe-angle` (radians) and `data-globe-edges` support tests.
+ * and pauses off screen, in a hidden tab or from the hero's pause button, resuming from the same
+ * angle. See `GlobeMode` for the reduced motion behaviour. `data-globe-mode` reports "full",
+ * "gentle" or "off"; `data-globe-state` reports "loading", "running", "paused" or "static";
+ * `data-globe-angle` (radians) and `data-globe-edges` support tests.
  */
 export default function ConnectedGlobe({
   compact,
@@ -85,13 +114,14 @@ export default function ConnectedGlobe({
     targetYaw: 0,
   });
 
+  /** The last frame's options, so a resize repaints the same kind of frame (a still stays whole). */
+  const lastDrawRef = useRef<DrawOptions>(STILL_FRAME);
+
   const inView = useInView(wrapperRef, { amount: 0 });
-  const modeRef = useRef<GlobeMode>("full");
   const pageVisible = usePageVisibility();
-  const manual = useManualReducedMotion();
-  const systemReduced = useMediaQuery(REDUCED_QUERY);
-  const mode: GlobeMode = manual ? "frozen" : systemReduced ? "gentle" : "full";
-  const reduced = mode !== "full";
+  const mode: GlobeMode = useAmbientMotion();
+  /** Pointer tilt and touch drag only at full motion. */
+  const interactive = mode === "full";
   const finePointer = useMediaQuery(mediaQueries.finePointer);
 
   // Load the point data lazily and build the renderer.
@@ -113,6 +143,7 @@ export default function ConnectedGlobe({
       rendererRef.current = renderer;
 
       const draw = ({ animated, orbits, edges }: DrawOptions): void => {
+        lastDrawRef.current = { animated, orbits, edges };
         const s = stateRef.current;
         const orientation: Orientation = {
           spin: spinFacing(globe.kigaliLon) + s.angle + s.dragSpin,
@@ -141,7 +172,8 @@ export default function ConnectedGlobe({
 
       observer = new ResizeObserver(() => {
         renderer.resize(wrapper.clientWidth, window.devicePixelRatio || 1);
-        draw({ animated: false, orbits: modeRef.current === "full", edges: false });
+        // Repaint the last kind of frame: a paused or still globe keeps its devices and links.
+        draw(lastDrawRef.current);
       });
       observer.observe(wrapper);
       // Reveal the canvas and retire the static frame directly: a DOM sync, not React state.
@@ -159,16 +191,16 @@ export default function ConnectedGlobe({
     };
   }, [compact]);
 
-  // Run while in view and the tab is visible. Only the footer switch ("frozen") stops it.
+  // Run while in view, the tab is visible and the visitor has not paused it. The site's own
+  // "Reduce motion" switch ("off") paints the still frame.
   useEffect(() => {
-    modeRef.current = mode;
     const wrapper = wrapperRef.current;
     if (!wrapper) return;
     let frameId = 0;
     let readyPoll = 0;
 
-    if (mode === "frozen") {
-      // Static frame: Kigali facing, tilted, arcs drawn, no packets, orbit icons still.
+    if (mode === "off") {
+      // Still frame: Kigali facing, tilted, arcs and device links drawn, no packets.
       const paint = (): void => {
         const draw = drawRef.current;
         if (!draw) {
@@ -179,9 +211,10 @@ export default function ConnectedGlobe({
         s.elapsed = 0;
         s.angle = 0;
         s.dragSpin = 0;
+        s.velocity = 0;
         s.tiltOffset = 0;
         s.yawOffset = 0;
-        draw({ animated: false, orbits: true, edges: false });
+        draw(STILL_FRAME);
         markState(wrapper, "static");
       };
       paint();
@@ -195,12 +228,17 @@ export default function ConnectedGlobe({
       return;
     }
 
-    const full = mode === "full";
+    // "gentle" (the system's reduced motion setting): a slower turn and slower orbits and packets.
+    const gentle = mode === "gentle";
+    const turnMs = gentle ? globe.gentleTurnMs : globe.turnMs;
+    const timeScale = gentle ? globe.gentleTimeScale : 1;
     const lowPower =
-      compact || (typeof navigator !== "undefined" && (navigator.hardwareConcurrency || 8) <= 4);
-    // Adaptive frame rate: start at 60fps (30 on phones and 4 or fewer cores) and drop to 30 for
-    // the rest of the session if the average draw cost over 60 frames exceeds the budget. It only
-    // lowers the frame rate; the loop itself never stops while the globe is visible.
+      gentle ||
+      compact ||
+      (typeof navigator !== "undefined" && (navigator.hardwareConcurrency || 8) <= 4);
+    // Adaptive frame rate: start at 60fps (30 on phones, 4 or fewer cores and gentle motion) and
+    // drop to 30 for the rest of the session if the average draw cost over 60 frames exceeds the
+    // budget. It only lowers the frame rate; the loop itself never stops while the globe is visible.
     let minInterval = 1000 / (lowPower ? globe.fpsLow : globe.fpsDesktop);
     let last = performance.now();
     let stats = { frames: 0, total: 0, max: 0 };
@@ -217,8 +255,8 @@ export default function ConnectedGlobe({
       last = now;
       const dt = Math.min(delta, 50);
       const s = stateRef.current;
-      s.elapsed += dt;
-      s.angle += (dt / (full ? globe.turnMs : globe.turnReducedMs)) * Math.PI * 2;
+      s.elapsed += dt * timeScale;
+      s.angle += (dt / turnMs) * Math.PI * 2;
       // Touch inertia decays over about dragDecayMs.
       if (Math.abs(s.velocity) > 1e-5) {
         s.dragSpin += s.velocity * dt;
@@ -227,7 +265,7 @@ export default function ConnectedGlobe({
       s.tiltOffset += (s.targetTilt - s.tiltOffset) * globe.pointerSmoothing;
       s.yawOffset += (s.targetYaw - s.yawOffset) * globe.pointerSmoothing;
       const t0 = performance.now();
-      draw({ animated: full, orbits: full, edges: full });
+      draw({ animated: true, orbits: true, edges: true });
       const cost = performance.now() - t0;
       stats.frames += 1;
       stats.total += cost;
@@ -250,10 +288,11 @@ export default function ConnectedGlobe({
     };
   }, [mode, inView, pageVisible, paused, compact]);
 
-  // Pointer tilt toward the cursor (fine pointers) and horizontal touch drag with inertia.
+  // Pointer tilt toward the cursor (fine pointers) and horizontal touch drag with inertia, at full
+  // motion only.
   useEffect(() => {
     const wrapper = wrapperRef.current;
-    if (!wrapper || reduced) return;
+    if (!wrapper || !interactive) return;
     const s = stateRef.current;
 
     const onMove = (event: PointerEvent): void => {
@@ -320,33 +359,35 @@ export default function ConnectedGlobe({
       wrapper.removeEventListener("pointercancel", onUp);
       s.targetTilt = 0;
       s.targetYaw = 0;
+      s.velocity = 0;
     };
-  }, [reduced, finePointer]);
+  }, [interactive, finePointer]);
+
+  const fadeMs = mode === "full" ? timing.canvasFade : timing.reducedFade;
 
   return (
     <div
       ref={wrapperRef}
       aria-hidden="true"
       data-globe-state="loading"
+      data-globe-mode={mode}
       className={cn("relative aspect-square w-full touch-pan-y select-none", className)}
     >
       <div
         ref={staticRef}
         className="absolute inset-0 transition-opacity ease-out"
-        style={{
-          transitionDuration: `${String(reduced ? timing.reducedFade : duration.cinematic)}ms`,
-        }}
+        style={{ transitionDuration: `${String(fadeMs)}ms` }}
       >
         <StaticGlobe compact={compact} />
       </div>
       {!compact
-        ? ORBIT_ICONS.map((Icon, index) => (
+        ? DEVICE_ICONS.map((Icon, index) => (
             <span
               key={index}
               ref={(node) => {
                 iconRefs.current[index] = node;
               }}
-              className="pointer-events-none absolute top-0 left-0 flex size-9 items-center justify-center rounded-full border border-line-dark-strong bg-navy-900 text-bright-gold opacity-0"
+              className="pointer-events-none absolute top-0 left-0 flex size-10 items-center justify-center rounded-md border border-line-strong bg-raised text-accent-text opacity-0 shadow-md"
             >
               <Icon size={18} strokeWidth={ICON_STROKE} />
             </span>
@@ -355,9 +396,7 @@ export default function ConnectedGlobe({
       <canvas
         ref={canvasRef}
         className="relative z-[1] h-full w-full opacity-0 transition-opacity ease-out"
-        style={{
-          transitionDuration: `${String(reduced ? timing.reducedFade : duration.cinematic)}ms`,
-        }}
+        style={{ transitionDuration: `${String(fadeMs)}ms` }}
       />
     </div>
   );

@@ -3,7 +3,7 @@
 import { motion } from "motion/react";
 import type { IllustrationKey } from "@/content/types";
 import { cn } from "@/lib/cn";
-import { ease, runTiming, s, timing } from "@/lib/motion";
+import { ease, timing, s } from "@/lib/motion";
 
 type Accent = "ink" | "gold" | "cyan";
 
@@ -25,6 +25,8 @@ interface Label {
   x: number;
   y: number;
   text: string;
+  /** Text anchor at x (default "start"); "middle" centres a label under its shape. */
+  anchor?: "start" | "middle" | "end";
 }
 
 interface Drawing {
@@ -40,25 +42,25 @@ interface Drawing {
 }
 
 const accentClass: Record<Accent, string> = {
-  ink: "stroke-navy-950",
-  gold: "stroke-bright-gold",
-  cyan: "stroke-cyan-700",
+  ink: "stroke-neutral-950",
+  gold: "stroke-accent-text",
+  cyan: "stroke-data",
 };
 const fillClass: Record<Accent, string> = {
-  ink: "fill-navy-950",
-  gold: "fill-bright-gold",
-  cyan: "fill-cyan-700",
+  ink: "fill-neutral-950",
+  gold: "fill-accent-text",
+  cyan: "fill-data",
 };
 /** Dark panel tone (improvement run 2): brightGold and cyan lines over the navy photo overlay. */
 const darkAccentClass: Record<Accent, string> = {
-  ink: "stroke-bright-gold",
-  gold: "stroke-bright-gold",
-  cyan: "stroke-cyan-400",
+  ink: "stroke-accent-text",
+  gold: "stroke-accent-text",
+  cyan: "stroke-data",
 };
 const darkFillClass: Record<Accent, string> = {
-  ink: "fill-bright-gold",
-  gold: "fill-bright-gold",
-  cyan: "fill-cyan-400",
+  ink: "fill-accent-text",
+  gold: "fill-accent-text",
+  cyan: "fill-data",
 };
 
 const DRAWINGS: Record<IllustrationKey, Drawing> = {
@@ -156,7 +158,9 @@ const DRAWINGS: Record<IllustrationKey, Drawing> = {
       { x: 40, y: 138, text: "SENSOR" },
       { x: 172, y: 186, text: "IF" },
       { x: 284, y: 186, text: "THEN" },
-      { x: 392, y: 236, text: "ACTUATOR" },
+      // Centred under the actuator (cx 418): starting at x 392 it ran past the viewBox edge
+      // (x 466) and was clipped.
+      { x: 418, y: 236, text: "ACTUATOR", anchor: "middle" },
     ],
   },
   integration: {
@@ -232,7 +236,7 @@ export function SolutionIllustration({
           animate={{ pathLength: 1 }}
           transition={{
             duration: s(timing.illustrationDraw),
-            ease: ease.outExpo,
+            ease: ease.out,
             delay: index * 0.04,
           }}
         />
@@ -246,7 +250,7 @@ export function SolutionIllustration({
           strokeWidth={width}
           className={cn(
             stroke[node.accent ?? "ink"],
-            node.filled ? fill[node.accent ?? "ink"] : dark ? "fill-navy-900" : "fill-white",
+            node.filled ? fill[node.accent ?? "ink"] : dark ? "fill-neutral-900" : "fill-white",
           )}
           initial={animated ? { opacity: 0 } : false}
           animate={{ opacity: 1 }}
@@ -261,9 +265,10 @@ export function SolutionIllustration({
           key={label.text}
           x={label.x}
           y={label.y}
+          textAnchor={label.anchor ?? "start"}
           className={cn(
-            "font-mono text-[13px] tracking-[0.12em]",
-            dark ? "fill-cloud-50" : "fill-slate-600",
+            "tabular font-sans text-[13px] tracking-[0.12em]",
+            dark ? "fill-neutral-50" : "fill-neutral-600",
           )}
         >
           {label.text}
@@ -274,12 +279,12 @@ export function SolutionIllustration({
             .filter((line) => line.accent === "gold" && !/z\s*$/i.test(line.d))
             .map((line, index) => {
               const begin = `${String(s(timing.illustrationDraw) + index * 0.35)}s`;
-              const dur = `${String(s(runTiming.illustrationPulse))}s`;
+              const dur = `${String(s(timing.illustrationPulse))}s`;
               return (
                 <circle
                   key={`${kind}-p${String(index)}`}
                   r="3.5"
-                  className={dark ? "fill-bright-gold" : "fill-bright-gold"}
+                  className={dark ? "fill-accent-text" : "fill-accent-text"}
                   opacity="0"
                 >
                   <animateMotion path={line.d} begin={begin} dur={dur} repeatCount="indefinite" />

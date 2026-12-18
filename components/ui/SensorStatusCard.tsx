@@ -29,9 +29,9 @@ const statusText: Record<SensorCardStatus, string> = {
 };
 
 const statusDot: Record<SensorCardStatus, string> = {
-  online: "bg-green-400",
-  warning: "bg-amber-400",
-  offline: "bg-red-400",
+  online: "bg-success",
+  warning: "bg-warning",
+  offline: "bg-error",
 };
 
 /** One dashboard metric. Status is written as text, never shown by colour alone. */
@@ -51,23 +51,23 @@ export function SensorStatusCard({
   return (
     <div
       className={cn(
-        "relative flex min-w-0 flex-col justify-between gap-2 rounded-card border bg-navy-900 p-3 shadow-highlight transition-colors duration-300 sm:p-4",
-        status === "warning" && highlighted ? "border-amber-400" : "border-line-dark",
+        "relative flex min-w-0 flex-col justify-between gap-2 rounded-md border bg-raised p-3 transition-colors duration-200 sm:p-4",
+        status === "warning" && highlighted ? "border-warning" : "border-line",
         className,
       )}
     >
       {/* Three rows (label, value, status) so nothing competes for width and nothing is
           truncated (audit issue 19). */}
-      <span className="text-small leading-tight text-slate-400">{label}</span>
-      <p className="font-mono text-reading leading-none font-medium text-cloud-50">
+      <span className="text-small leading-tight text-fg-muted">{label}</span>
+      <p className="tabular font-sans text-h3 leading-none font-medium text-fg">
         <TweenNumber value={value} decimals={decimals} instant={instant} />
-        <span className="ml-1 text-small text-slate-400">
+        <span className="ml-1 text-small text-fg-muted">
           {unit}
           {suffix ? ` ${suffix}` : ""}
         </span>
       </p>
       <div className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-1.5 font-mono text-small text-slate-400">
+        <span className="tabular flex items-center gap-1.5 font-sans text-small text-fg-muted">
           <span
             className={cn("size-1.5 shrink-0 rounded-full", statusDot[status])}
             aria-hidden="true"

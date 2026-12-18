@@ -13,13 +13,15 @@ export const dynamic = "force-static";
 
 /**
  * 1200 by 630 social card: navy and gold, the client's logo lockup, the node motif and the hero
- * headline (text from content). The logo is read from public/ at build time (static route).
+ * headline (text from content). The card is navy, so it uses the bright gold logo made for dark
+ * surfaces (site.logo.onDark). The logo is read from public/ at build time (static route).
  */
 export default function OpenGraphImage() {
-  const logoData = readFileSync(join(process.cwd(), "public", site.logo.src));
+  const logo = site.logo.onDark;
+  const logoData = readFileSync(join(process.cwd(), "public", logo.src));
   const logoSrc = `data:image/png;base64,${logoData.toString("base64")}`;
   const logoHeight = 120;
-  const logoWidth = Math.round((site.logo.width / site.logo.height) * logoHeight);
+  const logoWidth = Math.round((logo.width / logo.height) * logoHeight);
   const random = createSeededRandom(5);
   const nodes = Array.from({ length: 26 }, () => ({
     x: 640 + random() * 540,
@@ -35,8 +37,8 @@ export default function OpenGraphImage() {
         flexDirection: "column",
         justifyContent: "space-between",
         padding: 72,
-        background: colors.navy950,
-        color: colors.cloud50,
+        background: colors.neutral950,
+        color: colors.neutral50,
         position: "relative",
       }}
     >
@@ -50,7 +52,7 @@ export default function OpenGraphImage() {
             width: node.r * 2,
             height: node.r * 2,
             borderRadius: 999,
-            background: index % 6 === 0 ? colors.pioneerGold : colors.slate400,
+            background: index % 6 === 0 ? colors.gold600 : colors.neutral400,
             opacity: index % 6 === 0 ? 0.9 : 0.45,
           }}
         />
@@ -69,11 +71,11 @@ export default function OpenGraphImage() {
       >
         <div style={{ display: "flex", gap: 20 }}>
           <span>{hero.lineOneLead}</span>
-          <span style={{ color: colors.brightGold }}>{hero.emphasis}</span>
+          <span style={{ color: colors.gold400 }}>{hero.emphasis}</span>
         </div>
         <span>{hero.lineTwo}</span>
       </div>
-      <div style={{ display: "flex", fontSize: 24, color: colors.slate400 }}>Kigali, Rwanda</div>
+      <div style={{ display: "flex", fontSize: 24, color: colors.neutral400 }}>Kigali, Rwanda</div>
     </div>,
     size,
   );

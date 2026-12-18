@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { motion, useScroll, useTransform } from "motion/react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Pause, Play, PlugZap, Thermometer } from "lucide-react";
 import type { DemoDevice } from "@/content/types";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { SensorStatusCard } from "@/components/ui/SensorStatusCard";
 import { AnimatedChart, type ChartSeries } from "@/components/visuals/AnimatedChart";
+import { useAmbientMotion } from "@/hooks/useAmbientMotion";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
-import { useReducedMotionPreference } from "@/hooks/useReducedMotionPreference";
+import { useStoredFlag } from "@/hooks/useStoredFlag";
 import { cn } from "@/lib/cn";
 import {
   countOnline,
@@ -18,7 +18,7 @@ import {
   summariseSeries,
   type DemoRange,
 } from "@/lib/demoData";
-import { distance, timing } from "@/lib/motion";
+import { gentle, PAUSE_STORAGE_KEYS, timing } from "@/lib/motion";
 import { colors, ICON_STROKE } from "@/lib/tokens";
 import { AlertFeed } from "./AlertFeed";
 import { DashboardSidebar } from "./DashboardSidebar";
@@ -37,6 +37,18 @@ const FOCUS_FOR_STEP: Record<StoryStep, FocusRegion> = {
   monitor: "chart",
   act: "alerts",
 };
+
+/** Rows in the devices panel: it shows them whole, with no inner scroll. */
+const VISIBLE_DEVICES = 4;
+
+/** The first devices plus the first offline one, so every status shows in the short list. */
+function pickDevices(list: readonly DemoDevice[]): DemoDevice[] {
+  const offline = list.find((device) => device.status === "offline");
+  const others = list.filter((device) => device !== offline);
+  return offline
+    ? [...others.slice(0, VISIBLE_DEVICES - 1), offline]
+    : others.slice(0, VISIBLE_DEVICES);
+}
 
 export interface DashboardLabels {
   sidebar: readonly string[];
@@ -74,8 +86,8 @@ function Region({
   return (
     <div
       className={cn(
-        "rounded-card border transition-colors duration-300 ease-standard",
-        focused ? "border-cyan-400/60" : "border-transparent",
+        "rounded-md border transition-colors duration-200 ease-out",
+        focused ? "border-data/60" : "border-transparent",
         className,
       )}
     >
@@ -87,6 +99,12 @@ function Region({
 /**
  * Stylised IoTDataHub dashboard with simulated, seeded data. Not the real product UI and
  * not connected to any account; the badge and caption say so.
+ *
+ * Motion (hooks/useAmbientMotion): the live loop (a reading every 2s, values ticking, the line
+ * sliding and drawing its newest segment, the pulsing status dot) plays by default. Under the
+ * system's reduced motion setting it keeps playing more slowly (a reading every 4s, slower pulse)
+ * with its pause button visible; story effects tied to scrolling become instant. The visitor's
+ * pause is remembered, and the site's own "Reduce motion" switch freezes the data.
  */
 export function IoTDashboardPreview({
   labels,
@@ -96,13 +114,21 @@ export function IoTDashboardPreview({
   reachedStep,
   inView,
 }: IoTDashboardPreviewProps) {
-  const reduced = useReducedMotionPreference();
+  const ambient = useAmbientMotion();
+  /** Story effects tied to scrolling (connecting devices, chart draw, packets) become instant. */
+  const reduced = ambient !== "full";
   const roomy = useMediaQuery("(min-width: 1536px)");
-  // Live data runs from the moment the dashboard is visible, also under reduced motion (values
-  // update; charts change without drawing animations). The visitor can pause it (WCAG 2.2.2).
-  const [paused, setUserPaused] = useState(false);
-  const live = inView && !paused;
-  const { series, devices, now, messages, range, setRange } = useDemoData(seed, live);
+  // Live data runs from the moment the dashboard is visible, also under the system's reduced
+  // motion setting (slower). The visitor can pause it (WCAG 2.2.2); the choice is remembered.
+  const [paused, setUserPaused] = useStoredFlag(PAUSE_STORAGE_KEYS.liveData);
+  const live = inView && !paused && ambient !== "off";
+  const { series, devices, now, messages, range, setRange } = useDemoData(
+    seed,
+    live,
+    ambient === "gentle" ? gentle.dataTickMs : timing.dataTick,
+  );
+  /** New readings animate in (slide, draw, tween) whenever the loop may move. */
+  const liveMotion = ambient !== "off";
   const [view, setView] = useState<SensorView>(layout === "mobile" ? "temperature" : "both");
 
   // Story step 1: devices switch from connecting to online one by one, 250ms apart.
@@ -132,7 +158,7 @@ export function IoTDashboardPreview({
       ? device
       : { ...device, status: "connecting" };
   });
-  const listDevices = layout === "mobile" ? shownDevices.slice(0, 4) : shownDevices;
+  const listDevices = pickDevices(shownDevices);
 
   const focus: FocusRegion | null = activeStep ? FOCUS_FOR_STEP[activeStep] : null;
   const collecting = reachedStep >= 1;
@@ -206,22 +232,40 @@ export function IoTDashboardPreview({
     { value: "24H", label: "24H" },
   ] as const;
 
-  // One compact 32px icon button in the dashboard's top bar (WCAG 2.2.2 pause control).
+  // The live status (a pulsing dot while readings arrive) and one 44px icon button in the
+  // dashboard's top bar (WCAG 2.2.2 pause control). The button hides under the site's "Reduce
+  // motion" switch, where nothing moves. Under the system setting the dot keeps pulsing, once every
+  // 4 seconds (`.motion-gentle` in app/globals.css), beside the visible pause button.
   const liveControl = (
-    <button
-      type="button"
-      onClick={() => {
-        setUserPaused(!paused);
-      }}
-      aria-label={paused ? "Resume live data" : "Pause live data"}
-      className="flex size-8 shrink-0 items-center justify-center rounded-button text-slate-400 transition-colors duration-200 hover:bg-navy-800 hover:text-cloud-50"
-    >
-      {paused ? (
-        <Play aria-hidden="true" size={14} strokeWidth={ICON_STROKE} />
-      ) : (
-        <Pause aria-hidden="true" size={14} strokeWidth={ICON_STROKE} />
-      )}
-    </button>
+    <span className="flex shrink-0 items-center gap-1">
+      <span className="tabular flex items-center gap-2 font-sans text-small text-fg-muted">
+        <span aria-hidden="true" className="relative flex size-2">
+          {live ? (
+            <span
+              className="motion-gentle absolute inset-0 animate-pulse-dot rounded-full bg-success"
+            />
+          ) : null}
+          <span
+            className={cn("relative size-2 rounded-full", live ? "bg-success" : "bg-fg-muted")}
+          />
+        </span>
+        {paused ? "Paused" : live ? "Live demo" : "Demo"}
+      </span>
+      <button
+        type="button"
+        onClick={() => {
+          setUserPaused(!paused);
+        }}
+        aria-label={paused ? "Resume live data" : "Pause live data"}
+        className="flex size-11 shrink-0 items-center justify-center rounded-full text-fg-muted transition-colors duration-150 ease-out hover:bg-subtle hover:text-fg active:bg-subtle [[data-reduce-motion=true]_&]:hidden"
+      >
+        {paused ? (
+          <Play aria-hidden="true" size={14} strokeWidth={ICON_STROKE} />
+        ) : (
+          <Pause aria-hidden="true" size={14} strokeWidth={ICON_STROKE} />
+        )}
+      </button>
+    </span>
   );
 
   const cards = (
@@ -234,7 +278,7 @@ export function IoTDashboardPreview({
         trend={sparklineValues(temperature)}
         status="online"
         sparklineDrawn
-        instant={reduced}
+        instant={!liveMotion}
       />
       <SensorStatusCard
         label="Humidity"
@@ -245,7 +289,7 @@ export function IoTDashboardPreview({
         status={humidityWarning ? "warning" : "online"}
         highlighted={activeStep === "act"}
         sparklineDrawn
-        instant={reduced}
+        instant={!liveMotion}
       />
       <SensorStatusCard
         label="Devices online"
@@ -256,7 +300,7 @@ export function IoTDashboardPreview({
         trend={[1, 2, 3, 4, 5, 6, onlineNow]}
         status={onlineNow < devices.length ? "warning" : "online"}
         sparklineDrawn
-        instant={reduced}
+        instant={!liveMotion}
       />
       <SensorStatusCard
         label="Messages / min"
@@ -278,7 +322,7 @@ export function IoTDashboardPreview({
         }
         status="online"
         sparklineDrawn
-        instant={reduced}
+        instant={!liveMotion}
       />
     </Region>
   );
@@ -287,7 +331,7 @@ export function IoTDashboardPreview({
     <Region
       region="chart"
       focus={focus}
-      className="flex min-h-0 min-w-0 flex-col rounded-card bg-navy-900 p-3 shadow-highlight lg:p-4"
+      className="flex min-h-0 min-w-0 flex-col rounded-md bg-raised p-3 lg:p-4"
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <SegmentedControl
@@ -310,37 +354,32 @@ export function IoTDashboardPreview({
         summary={summary}
         drawn={chartDrawn}
         instant={reduced}
+        liveMotion={liveMotion}
         rangeKey={range}
         className={layout === "mobile" ? "h-48" : "h-45"}
       />
     </Region>
   );
 
+  // Four whole rows (no inner scroll bar); the count says how many of the devices show.
   const devicesPanel = (
     <Region
       region="devices"
       focus={focus}
-      className="flex min-h-0 min-w-0 flex-col rounded-card bg-navy-900 p-2 shadow-highlight lg:p-3"
+      className="flex min-w-0 flex-col rounded-md bg-raised p-2 lg:p-3"
     >
-      <p className="mb-1 px-2 font-mono text-small text-slate-400">Devices</p>
-      {/* Three rows visible with internal scroll on desktop (compact density); taller on phones. */}
-      <div
-        className={cn(
-          "min-h-0 flex-1 overflow-y-auto",
-          layout === "mobile" ? "max-h-72" : "max-h-33",
-        )}
-      >
-        <DeviceList devices={listDevices} now={now} />
-      </div>
+      <p className="tabular mb-1 flex items-baseline justify-between gap-2 px-2 font-sans text-small text-fg-muted">
+        <span>Devices</span>
+        <span>
+          {listDevices.length} of {devices.length}
+        </span>
+      </p>
+      <DeviceList devices={listDevices} now={now} />
     </Region>
   );
 
   const alertsPanel = (
-    <Region
-      region="alerts"
-      focus={focus}
-      className="min-w-0 rounded-card bg-navy-900 p-3 shadow-highlight"
-    >
+    <Region region="alerts" focus={focus} className="min-w-0 rounded-md bg-raised p-3">
       {/* One alert in the compact layouts so the device list keeps its height; the wider
           frame (2xl) has room for both. */}
       <AlertFeed
@@ -354,11 +393,11 @@ export function IoTDashboardPreview({
     return (
       <div
         role="group"
-        aria-label="IoTDataHub dashboard with simulated data"
-        className="relative rounded-frame border border-line-dark bg-navy-950 p-3 shadow-highlight"
+        aria-label="IoTDataHub demo dashboard with simulated data"
+        className="relative rounded-lg border border-line bg-canvas p-4 shadow-lg"
       >
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <p className="font-mono text-small text-slate-400">{labels.address}</p>
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <p className="tabular min-w-0 truncate text-small text-fg-muted">{labels.address}</p>
           {liveControl}
         </div>
         <div className="flex flex-col gap-3">
@@ -408,7 +447,10 @@ interface DesktopFrameProps {
   children: ReactNode;
 }
 
-/** Browser frame, the persistent badge, floating panels and data packets. */
+/**
+ * Browser frame, two floating depth panels and the data packets. The panels are static (no
+ * parallax or bobbing): depth comes from layering and shadow, not movement.
+ */
 function DesktopFrame({
   labels,
   activeStep,
@@ -417,28 +459,22 @@ function DesktopFrame({
   liveControl,
   children,
 }: DesktopFrameProps) {
-  const ref = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
-  // Parallax drifts away from the frame's content (up for the top card, down for the bottom one).
-  const nearY = useTransform(scrollYProgress, [0, 1], [0, distance.large]);
-  const farY = useTransform(scrollYProgress, [0, 1], [0, -distance.large]);
-
   return (
     // Extra space above and below at xl holds the floating panels outside the frame's content.
-    <div ref={ref} className="relative xl:pt-12 xl:pb-16">
+    <div className="relative xl:pt-12 xl:pb-16">
       <div className="relative">
         <div
           role="group"
-          aria-label="IoTDataHub dashboard with simulated data"
-          className="relative w-full overflow-hidden rounded-frame border border-line-dark bg-navy-950 shadow-highlight"
+          aria-label="IoTDataHub demo dashboard with simulated data"
+          className="relative w-full overflow-hidden rounded-lg border border-line bg-canvas shadow-lg"
         >
-          <div className="flex h-10 items-center gap-3 border-b border-line-dark bg-navy-900 pr-1 pl-4">
+          <div className="flex h-11 items-center gap-4 border-b border-line bg-raised pl-4">
             <span aria-hidden="true" className="flex gap-1.5">
-              <span className="size-2 rounded-full bg-slate-400/40" />
-              <span className="size-2 rounded-full bg-slate-400/40" />
-              <span className="size-2 rounded-full bg-slate-400/40" />
+              <span className="size-2 rounded-full bg-fg-muted/40" />
+              <span className="size-2 rounded-full bg-fg-muted/40" />
+              <span className="size-2 rounded-full bg-fg-muted/40" />
             </span>
-            <span className="mx-auto rounded-tag bg-navy-950/70 px-6 py-0.5 font-mono text-small text-slate-400">
+            <span className="tabular mx-auto rounded-full bg-canvas px-6 py-0.5 text-small text-fg-muted">
               {labels.address}
             </span>
             {liveControl}
@@ -449,48 +485,35 @@ function DesktopFrame({
         {/* Floating panels: decorative depth layers, hidden from assistive technology. They sit over
           the browser chrome (top) and below the frame's bottom edge, never over dashboard content
           or the step column (audit issue 20). */}
-        <motion.div
+        <div
           aria-hidden="true"
-          style={reduced ? {} : { y: farY }}
           className="absolute bottom-[calc(100%-28px)] left-6 z-10 hidden xl:block"
         >
-          <div
-            className={cn(
-              "motion-loop flex w-max max-w-80 items-center gap-3 rounded-card border border-line-dark bg-navy-900 p-3 shadow-highlight",
-              !reduced && "animate-bob",
-            )}
-          >
-            <span className="flex size-9 items-center justify-center rounded-button border border-cyan-400/30 text-cyan-400">
+          <div className="flex w-max max-w-80 items-center gap-4 rounded-md border border-line bg-raised p-4 shadow-md">
+            <span className="flex size-9 items-center justify-center rounded-sm border border-data/30 text-data">
               <PlugZap size={18} strokeWidth={ICON_STROKE} />
             </span>
             <span className="min-w-0">
-              <span className="block text-small text-cloud-50">Greenhouse Sensor A</span>
-              <span className="flex items-center gap-1.5 font-mono text-small text-green-400">
-                <span className="size-1.5 rounded-full bg-green-400" /> Connected · HTTP
+              <span className="block text-small text-fg">Greenhouse Sensor A</span>
+              <span className="tabular flex items-center gap-2 text-small text-success">
+                <span className="size-1.5 rounded-full bg-success" /> Connected · HTTP
               </span>
             </span>
           </div>
-        </motion.div>
-        <motion.div
+        </div>
+        <div
           aria-hidden="true"
-          style={reduced ? {} : { y: nearY }}
           className="absolute top-[calc(100%+12px)] right-6 z-10 hidden xl:block"
         >
-          <div
-            className={cn(
-              "motion-loop w-48 rounded-card border border-line-dark bg-navy-900 p-3 shadow-highlight [animation-delay:-3s]",
-              !reduced && "animate-bob",
-            )}
-          >
-            <span className="flex items-center gap-2 text-small text-slate-400">
-              <Thermometer size={16} strokeWidth={ICON_STROKE} className="text-cyan-400" /> Live
-              reading
+          <div className="w-48 rounded-md border border-line bg-raised p-4 shadow-md">
+            <span className="flex items-center gap-2 text-small text-fg-muted">
+              <Thermometer size={16} strokeWidth={ICON_STROKE} className="text-data" /> Live reading
             </span>
-            <span className="tabular mt-1 block font-mono text-reading text-cloud-50">
+            <span className="tabular mt-1 block text-h3 text-fg">
               {formatValue(lastTemp, "temperature")} °C
             </span>
           </div>
-        </motion.div>
+        </div>
 
         {/* Story step 2: packets travel from the device card into the frame. */}
         {activeStep === "collect" && !reduced ? (
