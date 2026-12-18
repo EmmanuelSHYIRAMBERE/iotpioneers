@@ -26,8 +26,8 @@ export function PartnersSection() {
     >
       <div className="container-page">
         <Reveal>
-          <VerifyMarker verified={partnersHeading.verified}>
-            <p className="label text-accent-text">{partnersHeading.eyebrow}</p>
+          <VerifyMarker verified={partnersHeading.verified} className="reveal-cascade">
+            <p className="eyebrow-rule">{partnersHeading.eyebrow}</p>
             <h2 id="partners-title" className="mt-2 font-display text-h3 text-fg">
               {partnersHeading.title}
             </h2>

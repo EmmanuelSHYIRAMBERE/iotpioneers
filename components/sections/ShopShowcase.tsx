@@ -17,7 +17,12 @@ export function ShopShowcase() {
     <section id="shop" aria-labelledby="shop-title" className="section-pad">
       <Reveal className="container-page">
         <VerifyMarker verified={shopHeading.verified}>
-          <SectionHeading id="shop-title" eyebrow={shopHeading.eyebrow} title={shopHeading.title} />
+          <SectionHeading
+            id="shop-title"
+            eyebrow={shopHeading.eyebrow}
+            eyebrowStyle="pill"
+            title={shopHeading.title}
+          />
           <div className="mt-4 flex flex-col items-start gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
             <p className="max-w-prose text-lead text-fg-muted">{shopHeading.lead}</p>
             <AnimatedButton href={shopHeading.cta.href} external size="lg" className="shrink-0">

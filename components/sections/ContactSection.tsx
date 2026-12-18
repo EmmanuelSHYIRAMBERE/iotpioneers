@@ -87,7 +87,7 @@ export function ContactSection() {
               {/* Nodes stay at 0.3 opacity or less over this column. */}
               <div ref={textRef} className="col-span-4 md:col-span-8 lg:col-span-7">
                 <Reveal>
-                  <VerifyMarker verified={contactSection.verified}>
+                  <VerifyMarker verified={contactSection.verified} className="reveal-cascade">
                     <p className="eyebrow">{contactSection.eyebrow}</p>
                     <h2 id="contact-title" className="mt-4 font-display text-display-l text-fg">
                       {contactSection.titleLead}{" "}

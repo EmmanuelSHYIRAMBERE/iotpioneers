@@ -16,7 +16,7 @@ export function CompanyIntro() {
       <div className="container-page grid-page gap-y-16">
         <div className="col-span-4 md:col-span-7 lg:col-span-6">
           <Reveal>
-            <p className="eyebrow">{about.eyebrow}</p>
+            <p className="eyebrow-rule">{about.eyebrow}</p>
             <VerifyMarker verified={about.statement.verified} className="mt-6">
               {/* One line per entry from lg (4 lines at 40px); free flowing below. */}
               <h2 id="about-title" className="font-display text-display-l text-fg">

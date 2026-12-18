@@ -32,6 +32,7 @@ export function DataHubShowcase() {
               <SectionHeading
                 id="iotdatahub-title"
                 eyebrow={dataHub.eyebrow}
+                eyebrowStyle="pill"
                 title={dataHub.title}
                 lead={
                   <>
