@@ -32,8 +32,9 @@ function rise(step: number): CSSProperties {
 
 /**
  * Split hero. Left: the brand line as the h1, the lead, the two CTAs. Right: the connected globe
- * with the one glass card on the page ("Our products") resting on its lower edge. Below lg the
- * column stacks text, card, then globe, so the message and both actions come first on a phone.
+ * (devices sending data to the platform) with the "Our products" card resting on its lower edge.
+ * Below lg the column stacks text, globe, then card, so the message and both actions come first
+ * and the globe is still in the first screen on a phone.
  *
  * Server rendered; only the globe is a client island. The entrance is CSS (a 16px rise, 60ms
  * apart) so it runs before hydration; the h1 is the LCP element and only moves, it is never
@@ -98,9 +99,10 @@ export function HeroSection({ content, products }: HeroSectionProps) {
         </div>
 
         <div className="relative col-span-4 flex flex-col gap-8 md:col-span-8 lg:col-span-6 lg:block">
-          {/* The page's one featured glass card. Over the globe from lg; in the flow below. */}
+          {/* The featured products card: 95% opaque so its text stays crisp over the globe. Over the
+              globe from lg; in the flow below. */}
           <div
-            className="hero-rise glass relative z-[4] rounded-lg border border-line p-2 shadow-lg sm:max-w-[400px] lg:absolute lg:bottom-12 lg:left-0 lg:w-[340px]"
+            className="hero-rise relative z-[4] rounded-lg border border-line bg-raised/95 p-2 shadow-lg backdrop-blur-sm sm:max-w-[400px] lg:absolute lg:bottom-12 lg:left-0 lg:w-[340px]"
             style={rise(4)}
           >
             <p id="hero-products-label" className="label px-4 pt-2 pb-1 text-fg-muted">
@@ -145,7 +147,8 @@ export function HeroSection({ content, products }: HeroSectionProps) {
             </ul>
           </div>
 
-          <HeroGlobe />
+          {/* Below lg the globe comes before the products card, right after the actions. */}
+          <HeroGlobe className="order-first lg:order-none" />
         </div>
       </div>
     </section>

@@ -141,17 +141,24 @@ export const THEME_STORAGE_KEY = "iotp-theme";
 
 /** Connected globe (connected-globe-hero skill). */
 export const globe = {
-  /** One full turn, west to east. Reduced motion shows the static frame instead. */
+  /** One full turn, west to east (normal motion). */
   turnMs: 40_000,
   /**
-   * Edge connections: every 2 to 4 seconds a line forms between an orbit icon and the nearest
-   * front-rim land point; a packet travels it, then it fades. At most three at once.
+   * Under the system's reduced motion setting ("gentle" mode) the globe keeps turning slowly, one
+   * turn in 75s, and its orbits, uplink packets and Kigali ring run at `gentleTimeScale` of their
+   * normal speed. The pause button stays visible (WCAG 2.2.2). Only the visitor's pause or the
+   * site's own "Reduce motion" switch freezes it; without JavaScript the still frame shows.
    */
-  edgeEveryMinMs: 2000,
-  edgeEveryMaxMs: 4000,
-  edgeTravelMs: 1000,
-  edgeFadeMs: 1000,
-  edgeMax: 3,
+  gentleTurnMs: 75_000,
+  gentleTimeScale: 0.6,
+  /**
+   * Devices: two per orbit, each linked to the point of the globe beneath it while it is in
+   * front. A data packet travels each link toward the globe once per period (offset per device).
+   */
+  devicesPerOrbit: 2,
+  uplinkPeriodMs: 2200,
+  /** Land dots within this angle of Kigali are drawn in gold, so Africa reads first. */
+  regionRadiusDeg: 38,
   /** Kigali ring grows from 6px to 28px and fades over this period. */
   kigaliPulseMs: 2400,
   kigaliNodePx: 6,
@@ -171,7 +178,7 @@ export const globe = {
   pointerSmoothing: 0.08,
   /** Touch drag inertia decay. */
   dragDecayMs: 1200,
-  /** Static frame tilt for reduced motion and no JavaScript. */
+  /** Static frame tilt (the still frame: no JavaScript, a pause or the site's motion switch). */
   staticTiltDeg: 20,
   /** Frame rate caps. */
   fpsDesktop: 60,

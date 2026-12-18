@@ -6,7 +6,6 @@
  * spin 0; increasing spin turns the globe west to east (the visible surface moves right).
  */
 import { globe } from "@/lib/motion";
-import { createSeededRandom } from "@/lib/seededRandom";
 import { colors, hexToRgb } from "@/lib/tokens";
 
 export interface Vec3 {
@@ -211,37 +210,30 @@ export function packetTimings(count: number): { periodMs: number; offsetMs: numb
 export interface GlobeFrame {
   timeMs: number;
   orientation: Orientation;
-  /** Draw travelling packets and the Kigali ring (false for the static and gentle frames). */
+  /** Draw travelling packets and the Kigali ring (false for the static frame). */
   animated: boolean;
-  /** Draw orbit paths (icons are DOM elements positioned from `orbitBodies`). Default true. */
+  /** Draw orbit paths (device icons are DOM elements positioned from `orbitBodies`). */
   orbits?: boolean;
-  /** Spawn and draw edge connections between orbit icons and the globe rim. Default false. */
+  /** Draw the device uplinks: a line from each device to the globe and its data packet. */
   edges?: boolean;
 }
-
-/** A short-lived link from an orbit icon to a land point near the globe's front rim. */
-interface EdgeLink {
-  orbit: number;
-  /** Index of the land point (into the point array, multiple of 3). */
-  point: number;
-  startMs: number;
-}
-
-/** Front points whose depth is below this sit near the rim (candidate edge targets). */
-const RIM_DEPTH = 0.3;
 
 export interface OrbitBody {
   x: number;
   y: number;
   /** Behind the globe disc. */
   behind: boolean;
+  /** The point of the globe beneath the device (screen pixels) and whether it faces the viewer. */
+  surfaceX: number;
+  surfaceY: number;
+  surfaceVisible: boolean;
 }
 
 const CYAN = hexToRgb(colors.cyan400);
 const GOLD = hexToRgb(colors.gold400);
-const PIONEER = hexToRgb(colors.gold600);
+const GOLD_SOFT = hexToRgb(colors.gold300);
 const NAVY = hexToRgb(colors.neutral950);
-const NAVY_RAISED = hexToRgb(colors.neutral900);
+const NAVY_RAISED = hexToRgb(colors.neutral800);
 
 function rgba(rgb: readonly [number, number, number], alpha: number): string {
   return `rgba(${String(rgb[0])}, ${String(rgb[1])}, ${String(rgb[2])}, ${alpha.toFixed(3)})`;
@@ -249,9 +241,12 @@ function rgba(rgb: readonly [number, number, number], alpha: number): string {
 
 /** Dot alpha buckets: each bucket is one path and one fill per frame. */
 const BUCKETS = 8;
-const FRONT_MAX = 0.6;
+const FRONT_MAX = 0.85;
+const REGION_MAX = 0.95;
 const BACK_MAX = 0.15;
 const ARC_SAMPLES = 48;
+/** Packet trail length, in arc samples. */
+const TRAIL = 5;
 
 export interface RendererOptions {
   arcs: number;
@@ -261,32 +256,39 @@ export interface RendererOptions {
 export class GlobeRenderer {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly points: Float32Array;
+  /** 1 for land points within `globe.regionRadiusDeg` of Kigali (drawn in gold). */
+  private readonly region: Uint8Array;
   private readonly arcs: Float32Array[];
   private readonly packets: { periodMs: number; offsetMs: number }[];
   private readonly kigali: Vec3;
   private readonly options: RendererOptions;
   private readonly frontStyles: string[];
+  private readonly regionStyles: string[];
   private readonly backStyles: string[];
-  private readonly frontPaths: Path2D[] = [];
   private size = 0;
   private dpr = 1;
-  /** Edge connections in flight, the next spawn time and the rim candidates from the last frame. */
-  private links: EdgeLink[] = [];
-  private nextEdgeMs = 0;
-  private readonly random = createSeededRandom(11);
-  private rim: number[] = [];
+  private uplinks = 0;
 
   constructor(ctx: CanvasRenderingContext2D, points: Float32Array, options: RendererOptions) {
     this.ctx = ctx;
     this.points = points;
     this.options = options;
     this.kigali = latLonToVec(globe.kigaliLat, globe.kigaliLon);
+    const limit = globe.regionRadiusDeg * DEG;
+    this.region = new Uint8Array(points.length / 3);
+    for (let i = 0; i < points.length; i += 3) {
+      const v = { x: points[i] ?? 0, y: points[i + 1] ?? 0, z: points[i + 2] ?? 0 };
+      this.region[i / 3] = angleBetween(v, this.kigali) < limit ? 1 : 0;
+    }
     this.arcs = ARC_TARGETS.slice(0, options.arcs).map(([lat, lon]) =>
       arcPoints(this.kigali, latLonToVec(lat, lon), ARC_SAMPLES),
     );
     this.packets = packetTimings(this.arcs.length);
     this.frontStyles = Array.from({ length: BUCKETS }, (_, b) =>
       rgba(CYAN, (FRONT_MAX * (b + 1)) / BUCKETS),
+    );
+    this.regionStyles = Array.from({ length: BUCKETS }, (_, b) =>
+      rgba(GOLD, (REGION_MAX * (b + 1)) / BUCKETS),
     );
     this.backStyles = Array.from({ length: BUCKETS }, (_, b) =>
       rgba(CYAN, (BACK_MAX * (b + 1)) / BUCKETS),
@@ -303,21 +305,38 @@ export class GlobeRenderer {
 
   /** Globe radius in CSS pixels: room for orbits when they are drawn. */
   get radius(): number {
-    return (this.size / 2) * (this.options.orbits ? 0.72 : 0.94);
+    return (this.size / 2) * (this.options.orbits ? 0.66 : 0.9);
   }
 
-  /** Orbit body positions for the DOM icons (CSS pixels from the canvas top left). */
+  /**
+   * Device positions for the DOM icons (CSS pixels from the canvas top left), two per orbit in
+   * orbit order, with the point of the globe directly beneath each one.
+   */
   orbitBodies(frame: GlobeFrame): OrbitBody[] {
     if (!this.options.orbits) return [];
     const c = this.size / 2;
     const r = this.radius;
-    return ORBITS.map((orbit) => {
-      const p = rotateX(
-        rotateY(orbitPoint(orbit, orbitAngle(orbit, frame.timeMs)), frame.orientation.yaw),
-        frame.orientation.tilt - globe.staticTiltDeg * DEG,
-      );
-      return { x: c + p.x * r, y: c - p.y * r, behind: isOccluded(p) || p.z < 0 };
-    });
+    const view = (v: Vec3): Vec3 =>
+      rotateX(rotateY(v, frame.orientation.yaw), frame.orientation.tilt - globe.staticTiltDeg * DEG);
+    const bodies: OrbitBody[] = [];
+    for (const orbit of ORBITS) {
+      for (let k = 0; k < globe.devicesPerOrbit; k += 1) {
+        const theta = orbitAngle(orbit, frame.timeMs) + (k * Math.PI * 2) / globe.devicesPerOrbit;
+        const raw = orbitPoint(orbit, theta);
+        const p = view(raw);
+        const length = Math.hypot(raw.x, raw.y, raw.z) || 1;
+        const n = view({ x: raw.x / length, y: raw.y / length, z: raw.z / length });
+        bodies.push({
+          x: c + p.x * r,
+          y: c - p.y * r,
+          behind: isOccluded(p) || p.z < 0,
+          surfaceX: c + n.x * r,
+          surfaceY: c - n.y * r,
+          surfaceVisible: n.z > 0.05,
+        });
+      }
+    }
+    return bodies;
   }
 
   draw(frame: GlobeFrame): void {
@@ -332,10 +351,19 @@ export class GlobeRenderer {
     const orbits = this.options.orbits && frame.orbits !== false;
     if (orbits) this.drawOrbits(frame, c, r, true);
 
-    // Disc: navy body with a soft shade toward the lower right, so far-side items read as behind.
-    const body = ctx.createRadialGradient(c - r * 0.35, c - r * 0.35, r * 0.1, c, c, r);
-    body.addColorStop(0, rgba(NAVY_RAISED, 0.9));
-    body.addColorStop(1, rgba(NAVY, 0.94));
+    // Atmosphere: a soft cyan halo just outside the disc.
+    const halo = ctx.createRadialGradient(c, c, r * 0.92, c, c, r * 1.22);
+    halo.addColorStop(0, rgba(CYAN, 0.22));
+    halo.addColorStop(1, rgba(CYAN, 0));
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(c, c, r * 1.22, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Disc: navy body lit from the upper left, so far-side items read as behind.
+    const body = ctx.createRadialGradient(c - r * 0.4, c - r * 0.45, r * 0.05, c, c, r);
+    body.addColorStop(0, rgba(NAVY_RAISED, 1));
+    body.addColorStop(1, rgba(NAVY, 1));
     ctx.fillStyle = body;
     ctx.beginPath();
     ctx.arc(c, c, r, 0, Math.PI * 2);
@@ -343,115 +371,96 @@ export class GlobeRenderer {
 
     this.drawDots(frame.orientation, c, r);
 
-    // Rim light: brightGold at 30% on the upper left edge.
+    // Rim light on the upper left edge.
     ctx.lineWidth = 1.5;
-    ctx.strokeStyle = rgba(GOLD, 0.3);
+    ctx.strokeStyle = rgba(CYAN, 0.45);
     ctx.beginPath();
-    ctx.arc(c, c, r - 0.75, Math.PI * 1.05, Math.PI * 1.6);
+    ctx.arc(c, c, r - 0.75, Math.PI * 1.02, Math.PI * 1.62);
     ctx.stroke();
 
     this.drawArcs(frame, c, r);
     this.drawKigali(frame, c, r);
 
     if (orbits) this.drawOrbits(frame, c, r, false);
-    if (orbits && frame.edges === true) this.drawEdges(frame, c, r);
-    else this.links = [];
+    if (orbits && frame.edges === true) this.drawUplinks(frame);
+    else this.uplinks = 0;
   }
 
-  /** Number of edge connections currently drawn (for tests and diagnostics). */
+  /** Number of device uplinks drawn in the last frame (for tests and diagnostics). */
   get edgeCount(): number {
-    return this.links.length;
+    return this.uplinks;
   }
 
   /**
-   * Edge connections: every 2 to 4 seconds an orbit icon in front of the globe links to the
-   * nearest land point near the front rim. A brightGold packet travels the line, then the line
-   * fades out over 1 second. At most `globe.edgeMax` links exist at once.
+   * Device uplinks: every device in front of the globe is linked to the point beneath it, and a
+   * gold data packet travels the link toward the globe once per `globe.uplinkPeriodMs`. When it
+   * lands, a small ring marks the arrival: the device has sent its reading to the platform.
    */
-  private drawEdges(frame: GlobeFrame, c: number, r: number): void {
+  private drawUplinks(frame: GlobeFrame): void {
     const { ctx } = this;
-    const now = frame.timeMs;
     const bodies = this.orbitBodies(frame);
-    const life = globe.edgeTravelMs + globe.edgeFadeMs;
-    this.links = this.links.filter((link) => now - link.startMs < life && now >= link.startMs);
-
-    if (now >= this.nextEdgeMs) {
-      const span = globe.edgeEveryMaxMs - globe.edgeEveryMinMs;
-      this.nextEdgeMs = now + globe.edgeEveryMinMs + this.random() * span;
-      if (this.links.length < globe.edgeMax) {
-        const free = bodies
-          .map((body, index) => ({ body, index }))
-          .filter(({ body, index }) => !body.behind && !this.links.some((l) => l.orbit === index));
-        const pick = free[Math.floor(this.random() * free.length)];
-        if (pick) {
-          let best = -1;
-          let bestDistance = Infinity;
-          for (let i = 0; i < this.rim.length; i += 3) {
-            const dx = (this.rim[i] ?? 0) - pick.body.x;
-            const dy = (this.rim[i + 1] ?? 0) - pick.body.y;
-            const d = dx * dx + dy * dy;
-            if (d < bestDistance) {
-              bestDistance = d;
-              best = this.rim[i + 2] ?? -1;
-            }
-          }
-          if (best >= 0) this.links.push({ orbit: pick.index, point: best, startMs: now });
-        }
-      }
-    }
-
-    ctx.lineWidth = 1;
-    for (const link of this.links) {
-      const body = bodies[link.orbit];
-      if (!body) continue;
-      const p = this.project(
-        this.points[link.point] ?? 0,
-        this.points[link.point + 1] ?? 0,
-        this.points[link.point + 2] ?? 0,
-        frame.orientation,
-      );
-      if (p.z < 0) continue;
-      const tx = c + p.x * r;
-      const ty = c - p.y * r;
-      const age = now - link.startMs;
-      const travel = Math.min(1, age / globe.edgeTravelMs);
-      const fade =
-        age <= globe.edgeTravelMs ? 1 : 1 - (age - globe.edgeTravelMs) / globe.edgeFadeMs;
-      ctx.strokeStyle = rgba(CYAN, 0.45 * fade);
+    let drawn = 0;
+    bodies.forEach((body, index) => {
+      if (body.behind || !body.surfaceVisible) return;
+      drawn += 1;
+      const gradient = ctx.createLinearGradient(body.x, body.y, body.surfaceX, body.surfaceY);
+      gradient.addColorStop(0, rgba(CYAN, 0.55));
+      gradient.addColorStop(1, rgba(CYAN, 0.12));
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = gradient;
       ctx.beginPath();
       ctx.moveTo(body.x, body.y);
-      ctx.lineTo(tx, ty);
+      ctx.lineTo(body.surfaceX, body.surfaceY);
       ctx.stroke();
-      if (age <= globe.edgeTravelMs) {
-        ctx.fillStyle = rgba(GOLD, 0.95);
+      if (!frame.animated) return;
+      const offset = (index * globe.uplinkPeriodMs) / bodies.length;
+      const t = packetProgress(globe.uplinkPeriodMs, offset, frame.timeMs);
+      const travel = Math.min(1, t / 0.7);
+      const x = body.x + (body.surfaceX - body.x) * travel;
+      const y = body.y + (body.surfaceY - body.y) * travel;
+      if (t < 0.7) {
+        this.glowDot(x, y, 2, 1);
+      } else {
+        // Arrival: a ring that grows and fades over the rest of the period.
+        const k = (t - 0.7) / 0.3;
+        ctx.lineWidth = 1.25;
+        ctx.strokeStyle = rgba(GOLD, 0.8 * (1 - k));
         ctx.beginPath();
-        ctx.arc(
-          body.x + (tx - body.x) * travel,
-          body.y + (ty - body.y) * travel,
-          1.75,
-          0,
-          Math.PI * 2,
-        );
-        ctx.fill();
+        ctx.arc(body.surfaceX, body.surfaceY, 2 + 8 * k, 0, Math.PI * 2);
+        ctx.stroke();
       }
-    }
+    });
+    this.uplinks = drawn;
+  }
+
+  /** A small gold dot with a soft halo (two fills; cheaper than canvas shadows). */
+  private glowDot(x: number, y: number, radius: number, alpha: number): void {
+    const { ctx } = this;
+    ctx.fillStyle = rgba(GOLD_SOFT, 0.22 * alpha);
+    ctx.beginPath();
+    ctx.arc(x, y, radius * 2.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = rgba(GOLD, alpha);
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fill();
   }
 
   private drawDots(o: Orientation, c: number, r: number): void {
-    const { ctx, points } = this;
+    const { ctx, points, region } = this;
     const cosS = Math.cos(o.spin + o.yaw);
     const sinS = Math.sin(o.spin + o.yaw);
     const cosT = Math.cos(o.tilt);
     const sinT = Math.sin(o.tilt);
-    const front: Path2D[] = this.frontPaths;
-    // Front points near the rim, as [x, y, pointIndex] triples (edge connection targets).
-    const rim: number[] = [];
+    const front: Path2D[] = [];
+    const gold: Path2D[] = [];
     const back: Path2D[] = [];
     for (let b = 0; b < BUCKETS; b += 1) {
       front[b] = new Path2D();
+      gold[b] = new Path2D();
       back[b] = new Path2D();
     }
-    const dot = 1.5;
+    const dot = 1.8;
     const half = dot / 2;
     for (let i = 0; i < points.length; i += 3) {
       const px = points[i] ?? 0;
@@ -465,11 +474,10 @@ export class GlobeRenderer {
       const sx = c + x1 * r;
       const sy = c - y2 * r;
       if (z2 >= 0) {
-        if (z2 < RIM_DEPTH) rim.push(sx, sy, i);
         // Front: fade in near the edge.
         const k = Math.min(1, z2 / 0.35);
         const b = Math.min(BUCKETS - 1, Math.floor(k * BUCKETS));
-        front[b]?.rect(sx - half, sy - half, dot, dot);
+        (region[i / 3] === 1 ? gold : front)[b]?.rect(sx - half, sy - half, dot, dot);
       } else {
         // Back: skip dots past 70% of the radius (they crowd the rim).
         if (x1 * x1 + y2 * y2 > 0.49) continue;
@@ -478,19 +486,17 @@ export class GlobeRenderer {
         back[b]?.rect(sx - half, sy - half, 1.2, 1.2);
       }
     }
-    this.rim = rim;
-    for (let b = 0; b < BUCKETS; b += 1) {
-      const path = back[b];
-      if (!path) continue;
-      ctx.fillStyle = this.backStyles[b] ?? "transparent";
-      ctx.fill(path);
-    }
-    for (let b = 0; b < BUCKETS; b += 1) {
-      const path = front[b];
-      if (!path) continue;
-      ctx.fillStyle = this.frontStyles[b] ?? "transparent";
-      ctx.fill(path);
-    }
+    const fill = (paths: Path2D[], styles: string[]): void => {
+      for (let b = 0; b < BUCKETS; b += 1) {
+        const path = paths[b];
+        if (!path) continue;
+        ctx.fillStyle = styles[b] ?? "transparent";
+        ctx.fill(path);
+      }
+    };
+    fill(back, this.backStyles);
+    fill(front, this.frontStyles);
+    fill(gold, this.regionStyles);
   }
 
   private project(x: number, y: number, z: number, o: Orientation): Vec3 {
@@ -499,9 +505,8 @@ export class GlobeRenderer {
 
   private drawArcs(frame: GlobeFrame, c: number, r: number): void {
     const { ctx } = this;
-    ctx.lineWidth = 1;
     this.arcs.forEach((arc, index) => {
-      ctx.beginPath();
+      const path = new Path2D();
       let pen = false;
       let visibleSeen = false;
       for (let i = 0; i < arc.length; i += 3) {
@@ -513,27 +518,40 @@ export class GlobeRenderer {
           continue;
         }
         visibleSeen = true;
-        if (pen) ctx.lineTo(sx, sy);
-        else ctx.moveTo(sx, sy);
+        if (pen) path.lineTo(sx, sy);
+        else path.moveTo(sx, sy);
         pen = true;
       }
       if (!visibleSeen) return;
-      ctx.strokeStyle = rgba(CYAN, 0.35);
-      ctx.stroke();
+      // Glow: a wide faint stroke under a thin bright one.
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = rgba(CYAN, 0.08);
+      ctx.stroke(path);
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = rgba(CYAN, 0.55);
+      ctx.stroke(path);
 
       if (!frame.animated) return;
       const timing = this.packets[index];
       if (!timing) return;
       const t = packetProgress(timing.periodMs, timing.offsetMs, frame.timeMs);
       const samples = arc.length / 3 - 1;
-      const at = Math.min(samples, Math.floor(t * samples)) * 3;
+      const head = Math.min(samples, Math.floor(t * samples));
+      const fade = Math.min(1, t * 6, (1 - t) * 6);
+      // Trail: the samples behind the head, fading out.
+      for (let k = TRAIL; k >= 1; k -= 1) {
+        const at = Math.max(0, head - k) * 3;
+        const p = this.project(arc[at] ?? 0, arc[at + 1] ?? 0, arc[at + 2] ?? 0, frame.orientation);
+        if (isOccluded(p)) continue;
+        ctx.fillStyle = rgba(GOLD, 0.5 * fade * (1 - k / (TRAIL + 1)));
+        ctx.beginPath();
+        ctx.arc(c + p.x * r, c - p.y * r, 1.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const at = head * 3;
       const p = this.project(arc[at] ?? 0, arc[at + 1] ?? 0, arc[at + 2] ?? 0, frame.orientation);
       if (isOccluded(p)) return;
-      const fade = Math.min(1, t * 6, (1 - t) * 6);
-      ctx.fillStyle = rgba(GOLD, 0.95 * fade);
-      ctx.beginPath();
-      ctx.arc(c + p.x * r, c - p.y * r, 1.5, 0, Math.PI * 2);
-      ctx.fill();
+      this.glowDot(c + p.x * r, c - p.y * r, 2.2, fade);
     });
   }
 
@@ -545,24 +563,25 @@ export class GlobeRenderer {
     const sy = c - p.y * r;
     const edge = Math.min(1, Math.max(0, p.z / 0.2));
     if (frame.animated) {
-      const k = (frame.timeMs % globe.kigaliPulseMs) / globe.kigaliPulseMs;
-      const ring = globe.kigaliNodePx / 2 + ((globe.kigaliRingMaxPx - globe.kigaliNodePx) / 2) * k;
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = rgba(PIONEER, 0.8 * (1 - k) * edge);
-      ctx.beginPath();
-      ctx.arc(sx, sy, ring, 0, Math.PI * 2);
-      ctx.stroke();
+      // Two rings half a period apart.
+      for (const shift of [0, 0.5]) {
+        const k = ((frame.timeMs / globe.kigaliPulseMs + shift) % 1 + 1) % 1;
+        const ring =
+          globe.kigaliNodePx / 2 + ((globe.kigaliRingMaxPx - globe.kigaliNodePx) / 2) * k;
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = rgba(GOLD, 0.85 * (1 - k) * edge);
+        ctx.beginPath();
+        ctx.arc(sx, sy, ring, 0, Math.PI * 2);
+        ctx.stroke();
+      }
     }
-    ctx.fillStyle = rgba(PIONEER, edge);
-    ctx.beginPath();
-    ctx.arc(sx, sy, globe.kigaliNodePx / 2, 0, Math.PI * 2);
-    ctx.fill();
+    this.glowDot(sx, sy, globe.kigaliNodePx / 2, edge);
   }
 
   private drawOrbits(frame: GlobeFrame, c: number, r: number, behind: boolean): void {
     const { ctx } = this;
     ctx.lineWidth = 1;
-    ctx.strokeStyle = rgba(CYAN, 0.12);
+    ctx.strokeStyle = rgba(CYAN, behind ? 0.1 : 0.22);
     const segments = 72;
     for (const orbit of ORBITS) {
       ctx.beginPath();
