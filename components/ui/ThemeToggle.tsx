@@ -10,10 +10,10 @@ export interface ThemeToggleProps {
 }
 
 /**
- * Header theme switch: a toggle button named "Dark theme" whose pressed state is the dark theme.
- * The icon is chosen in CSS (the `dark` variant), so the server HTML is right for either theme and
- * nothing flips on hydration. Without JavaScript the button is hidden (it could not work) and the
- * page simply follows the system theme.
+ * Header theme switch: a toggle button named "Dark theme" whose pressed state is the dark theme,
+ * the default, so it starts pressed. The icon is chosen in CSS (the `dark` variant), so the server
+ * HTML is right for either theme and nothing flips on hydration. Without JavaScript the button is
+ * hidden (it could not work) and the page stays in the default dark theme.
  */
 export function ThemeToggle({ className }: ThemeToggleProps) {
   const theme = useTheme();

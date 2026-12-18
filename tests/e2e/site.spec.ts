@@ -806,18 +806,18 @@ test.describe("improvement run 2", () => {
 });
 
 test.describe("UI redesign", () => {
-  test("the theme follows the system, and the header toggle switches and remembers it", async ({
+  test("dark is the default whatever the system, and the header toggle switches to light and remembers it", async ({
     browser,
   }) => {
     const context = await browser.newContext({
-      colorScheme: "dark",
+      colorScheme: "light",
       viewport: { width: 1440, height: 900 },
     });
     const page = await context.newPage();
     await page.goto("/");
     const background = (): Promise<string> =>
       page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    // No stored choice: the system's dark preference applies, before and without the toggle.
+    // No stored choice: dark, although the system prefers light, before and without the toggle.
     expect(await background()).toBe("rgb(10, 16, 32)");
     const toggle = page.getByRole("banner").getByRole("button", { name: "Dark theme" });
     await expect(toggle).toHaveAttribute("aria-pressed", "true", { timeout: 20_000 });
@@ -829,6 +829,12 @@ test.describe("UI redesign", () => {
     await page.reload();
     expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe("light");
     expect(await background()).toBe("rgb(255, 255, 255)");
+    // Switching back to dark clears the stored choice: the default applies again.
+    await expect(toggle).toHaveAttribute("aria-pressed", "false", { timeout: 20_000 });
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    expect(await background()).toBe("rgb(10, 16, 32)");
+    expect(await page.evaluate(() => localStorage.getItem("iotp-theme"))).toBeNull();
     await context.close();
   });
 

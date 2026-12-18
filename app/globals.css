@@ -7,26 +7,22 @@
  * Direction "Signal, dark-first" (Linear / Vercel qualities): the brand navy and the logo's gold
  * as the one accent, tight spacing, 1px borders, soft layered shadows, restrained motion.
  *
- * Themes: every themed colour is a light-dark() pair, resolved against the root color-scheme, so
- * the system preference works without JavaScript and the header toggle sets
- * <html data-theme="light|dark">. `.theme-dark` forces dark inside one region (the IoTDataHub
- * product stage and the closing CTA banner stay dark in both themes on purpose) by restating
- * the dark values, because the built CSS resolves light-dark() tokens where they are declared.
+ * Themes: every themed colour is a light-dark() pair, resolved against the root color-scheme.
+ * Dark is the default whatever the system preference (the root color-scheme is dark), so the page
+ * is dark before and without JavaScript; the header toggle sets <html data-theme="light"> for the
+ * light theme. `.theme-dark` forces dark inside one region (the IoTDataHub product stage and the
+ * closing CTA banner stay dark in both themes on purpose) by restating the dark values, because
+ * the built CSS resolves light-dark() tokens where they are declared.
  *
  * Raw palette values (neutral, gold, data, preview) are mirrored in lib/tokens.ts for canvas code;
  * tests/unit/lib.test.ts keeps the two in step.
  */
 
-/* Dark variant: an explicit dark theme, a forced dark region, or the system preference when the
-   visitor has not chosen a theme. */
+/* Dark variant: dark is the default theme, so it applies everywhere unless the visitor has chosen
+   the light theme, and always inside a forced dark region. */
 @custom-variant dark {
-  &:where([data-theme="dark"] *, .theme-dark, .theme-dark *) {
+  &:where(:root:not([data-theme="light"]) *, .theme-dark, .theme-dark *) {
     @slot;
-  }
-  @media (prefers-color-scheme: dark) {
-    &:where(:root:not([data-theme="light"]) *) {
-      @slot;
-    }
   }
 }
 
@@ -250,7 +246,8 @@
 
 @layer base {
   :root {
-    color-scheme: light dark;
+    /* Dark by default, whatever the system preference; the light theme is opt-in (below). */
+    color-scheme: dark;
 
     /* Elevation ink: soft navy on light, deeper black on dark. */
     --elevation-ink-soft: light-dark(rgb(10 16 32 / 0.05), rgb(0 0 0 / 0.3));
@@ -297,12 +294,9 @@
     }
   }
 
-  /* Theme selection: system by default, the header toggle stores an explicit choice. */
+  /* Theme selection: the light theme, when the visitor picks it with the header toggle. */
   :root[data-theme="light"] {
     color-scheme: light;
-  }
-  :root[data-theme="dark"] {
-    color-scheme: dark;
   }
   /* A region that stays dark in both themes. `color` is set again because the inherited value
      was already resolved against the light scheme. */

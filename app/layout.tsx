@@ -69,22 +69,22 @@ export const metadata: Metadata = {
       : { index: true, follow: true },
 };
 
+/* Dark is the default theme whatever the system setting (app/globals.css), so the browser bar and
+   the canvas before the stylesheet applies are navy as well. */
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a1020" },
-  ],
-  colorScheme: "light dark",
+  themeColor: "#0a1020",
+  colorScheme: "dark",
 };
 
 /*
  * Runs before first paint (tiny, inline, so nothing flashes):
  * - `js` on <html>: scroll reveals may start hidden (without it, everything stays visible);
- * - a stored theme choice from the header toggle (otherwise the system theme applies in CSS);
+ * - the light theme, if the visitor picked it with the header toggle (dark is the default, set in
+ *   CSS, so it is never stored);
  * - the footer's "Reduce motion" switch (data-reduce-motion), so loops and pause buttons that key
  *   off it never flash.
  */
-const bootScript = `(function(){var d=document.documentElement;d.classList.add("js");try{var t=localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});if(t==="light"||t==="dark")d.dataset.theme=t;if(localStorage.getItem(${JSON.stringify(REDUCE_MOTION_STORAGE_KEY)})==="true")d.dataset.reduceMotion="true"}catch(e){}})()`;
+const bootScript = `(function(){var d=document.documentElement;d.classList.add("js");try{if(localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)})==="light")d.dataset.theme="light";if(localStorage.getItem(${JSON.stringify(REDUCE_MOTION_STORAGE_KEY)})==="true")d.dataset.reduceMotion="true"}catch(e){}})()`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   const organization = buildOrganizationJsonLd({

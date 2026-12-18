@@ -258,18 +258,18 @@ describe("Reveal", () => {
 });
 
 describe("ThemeToggle", () => {
-  it("switches to dark, stores the choice, and forgets it when switching back to the system theme", async () => {
+  it("starts on the default dark theme, stores a switch to light, and forgets it on switching back", async () => {
     const user = userEvent.setup();
-    // jsdom's matchMedia stub reports a light system preference.
+    // jsdom's matchMedia stub reports a light system preference; dark is the default regardless.
     render(<ThemeToggle />);
     const toggle = screen.getByRole("button", { name: "Dark theme" });
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await user.click(toggle);
     expect(toggle).toHaveAttribute("aria-pressed", "false");
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("light");
     await user.click(toggle);
     expect(toggle).toHaveAttribute("aria-pressed", "true");
-    expect(document.documentElement.dataset.theme).toBe("dark");
-    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
-    await user.click(toggle);
-    expect(toggle).toHaveAttribute("aria-pressed", "false");
     expect(document.documentElement.dataset.theme).toBeUndefined();
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
   });
