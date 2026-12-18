@@ -40,13 +40,15 @@ export const products: readonly ProductEntry[] = [
 
 export const primaryCta = { label: "Start a Project", href: "#contact" } as const;
 
-/** In page order. "How we work" and "FAQ" link the two sections added in the UI redesign. */
+/**
+ * In page order. "How we work" (#process) and "FAQ" (#faq) left the homepage in the second
+ * improvement pass, so their links are gone; "See IoT in Action" links the video section.
+ */
 export const footerCompanyLinks: readonly NavItem[] = [
   { label: "About", href: "#about", external: false },
   { label: "Why IoT Pioneers", href: "#why", external: false },
   { label: "Solutions", href: "#solutions", external: false },
-  { label: "How we work", href: "#process", external: false },
+  { label: "See IoT in Action", href: "#videos", external: false },
   { label: "Which do you need?", href: "#paths", external: false },
-  { label: "FAQ", href: "#faq", external: false },
   { label: "Contact", href: "#contact", external: false },
 ];

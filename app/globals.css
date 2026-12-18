@@ -533,21 +533,6 @@
   }
 
   /*
-   * Glass: the sticky navbar and one featured card in the hero only. Translucent canvas with a
-   * 16px blur and a hairline; solid where backdrop-filter is unsupported.
-   */
-  .glass {
-    background-color: color-mix(in srgb, var(--color-canvas) 72%, transparent);
-    -webkit-backdrop-filter: blur(16px) saturate(140%);
-    backdrop-filter: blur(16px) saturate(140%);
-  }
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .glass {
-      background-color: var(--color-canvas);
-    }
-  }
-
-  /*
    * Card hover lift: up 4px with a stronger shadow over 200ms. The larger shadow lives on a pseudo
    * layer that fades in, so only transform and opacity animate. Fine pointers lift on hover; every
    * pointer type lifts on keyboard focus. Reduced motion keeps the shadow change and drops the lift.

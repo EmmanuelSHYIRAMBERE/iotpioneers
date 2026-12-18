@@ -8,11 +8,9 @@ import { Navbar } from "@/components/layout/Navbar";
 import { CompanyIntro } from "@/components/sections/CompanyIntro";
 import { ContactSection } from "@/components/sections/ContactSection";
 import { DataHubShowcase } from "@/components/sections/DataHubShowcase";
-import { FaqSection } from "@/components/sections/FaqSection";
 import { HeroSection } from "@/components/sections/HeroSection";
 import { PartnersSection } from "@/components/sections/PartnersSection";
 import { PathsSection } from "@/components/sections/PathsSection";
-import { ProcessSection } from "@/components/sections/ProcessSection";
 import { ShopShowcase } from "@/components/sections/ShopShowcase";
 import { SolutionsIndex } from "@/components/sections/SolutionsIndex";
 import { VideoShowcase } from "@/components/sections/VideoShowcase";
@@ -27,12 +25,11 @@ import { WhySection } from "@/components/sections/WhySection";
  * 4. Why IoT Pioneers (#why): the bento of principles.
  * 5. Solutions (#solutions): the five capabilities, scroll driven.
  * 6. See IoT in Action (#videos): demonstration videos, played on request.
- * 7. How we work (#process): three steps on a connecting line.
- * 8. IoTDataHub (#iotdatahub): the product showcase, a dark stage with the scroll story.
- * 9. Shop (#shop): the hardware catalogue.
- * 10. Which do you need? (#paths): three offering cards to choose from.
- * 11. FAQ (#faq).
- * 12. Contact (#contact): the closing CTA banner, bridging into the footer.
+ * 7. IoTDataHub (#iotdatahub): the product showcase, a dark stage with the scroll story.
+ * 8. Shop (#shop): the hardware catalogue.
+ * 9. Which do you need? (#paths): three offering cards to choose from.
+ * 10. Contact (#contact): the closing CTA banner, bridging into the footer; its lead carries the
+ *     gist of the former "How we work" section.
  *
  * Backgrounds alternate canvas and surface bands (hairlines on both edges of each band); the
  * IoTDataHub stage and the CTA banner are the two dark panels in both themes.
@@ -56,11 +53,9 @@ export default function HomePage() {
         <WhySection />
         <SolutionsIndex />
         <VideoShowcase />
-        <ProcessSection />
         <DataHubShowcase />
         <ShopShowcase />
         <PathsSection />
-        <FaqSection />
         <ContactSection />
       </main>
       <Footer />

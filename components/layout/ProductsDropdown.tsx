@@ -7,6 +7,7 @@ import type { ProductEntry } from "@/content/types";
 import { cn } from "@/lib/cn";
 import { distance, ease, s, timing } from "@/lib/motion";
 import { ICON_STROKE } from "@/lib/tokens";
+import { NavIndicator } from "./NavIndicator";
 
 export interface ProductsDropdownProps {
   label: string;
@@ -81,16 +82,22 @@ export function ProductsDropdown({ label, products, active }: ProductsDropdownPr
           }
         }}
         className={cn(
-          "inline-flex min-h-11 items-center gap-1 rounded-full px-4 text-small font-medium transition-colors duration-150 ease-out",
-          active || open ? "bg-subtle text-fg" : "text-fg-muted hover:bg-subtle hover:text-fg",
+          "relative inline-flex min-h-11 items-center gap-1 rounded-full px-4 text-small font-medium transition-colors duration-150 ease-out",
+          open
+            ? "bg-subtle text-fg"
+            : active
+              ? "text-fg"
+              : "text-fg-muted hover:bg-subtle hover:text-fg",
         )}
       >
-        {label}
+        {/* The navigation's sliding active pill (shared with the other links). */}
+        {active ? <NavIndicator /> : null}
+        <span className="relative">{label}</span>
         <ChevronDown
           aria-hidden="true"
           size={16}
           strokeWidth={ICON_STROKE}
-          className={cn("transition-transform duration-150 ease-out", open && "rotate-180")}
+          className={cn("relative transition-transform duration-150 ease-out", open && "rotate-180")}
         />
       </button>
 

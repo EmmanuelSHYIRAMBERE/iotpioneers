@@ -9,6 +9,7 @@ import { useActiveSection } from "@/hooks/useActiveSection";
 import { cn } from "@/lib/cn";
 import { Logo } from "./Logo";
 import { MobileNavigation } from "./MobileNavigation";
+import { NavIndicator } from "./NavIndicator";
 import { ProductsDropdown } from "./ProductsDropdown";
 
 export interface NavbarProps {
@@ -21,21 +22,23 @@ export interface NavbarProps {
   phoneDisplay: string;
 }
 
+/** Every homepage section below the hero, in page order (app/page.tsx). */
 const TRACKED_SECTIONS: readonly SectionId[] = [
   "about",
   "partners",
   "why",
   "solutions",
-  "process",
+  "videos",
   "iotdatahub",
   "shop",
   "paths",
-  "faq",
   "contact",
 ];
-const SCROLL_THRESHOLD = 8;
 
-/** Which nav link a section belongs to (sections without a link of their own map to the nearest). */
+/**
+ * Which nav link a section belongs to (sections without a link of their own map to the nearest
+ * one). The videos demonstrate IoTDataHub, so they light "Products" with IoTDataHub and the Shop.
+ */
 function linkForSection(section: string | null): string | null {
   switch (section) {
     case "about":
@@ -43,8 +46,8 @@ function linkForSection(section: string | null): string | null {
     case "why":
       return "#about";
     case "solutions":
-    case "process":
       return "#solutions";
+    case "videos":
     case "iotdatahub":
     case "shop":
       return "#iotdatahub";
@@ -58,9 +61,11 @@ function linkForSection(section: string | null): string | null {
 }
 
 /**
- * Sticky navigation: a 64px glass bar (translucent canvas, 16px blur) that stays put; a hairline
- * appears under it once the page scrolls. Nothing moves or resizes, so the logo, links and CTA are
- * always where the visitor left them. The current section's link gets a quiet pill.
+ * Sticky navigation: a 64px opaque bar in the canvas colour with a hairline under it, the same at
+ * the top of the page and once it scrolls (second improvement pass: the translucent blurred
+ * "glass" bar smeared grey over content scrolling beneath it). Nothing moves or resizes, so the
+ * logo, links and CTA are always where the visitor left them. The current section's link gets a
+ * quiet pill that slides between links (NavIndicator).
  */
 export function Navbar({
   brandName,
@@ -71,23 +76,10 @@ export function Navbar({
   phone,
   phoneDisplay,
 }: NavbarProps) {
-  const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const activeSection = useActiveSection(TRACKED_SECTIONS);
   const activeHref = linkForSection(activeSection);
-
-  useEffect(() => {
-    const onScroll = (): void => {
-      setScrolled(window.scrollY > SCROLL_THRESHOLD);
-    };
-    const frame = requestAnimationFrame(onScroll);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", onScroll);
-    };
-  }, []);
 
   // Keep the hash in step with scrolling without adding history entries.
   useEffect(() => {
@@ -107,12 +99,7 @@ export function Navbar({
   return (
     <>
       <header className="fixed inset-x-0 top-0 z-50">
-        <div
-          className={cn(
-            "glass border-b transition-colors duration-200 ease-out",
-            scrolled || menuOpen ? "border-line" : "border-transparent",
-          )}
-        >
+        <div className="border-b border-line bg-canvas">
           <div className="container-page flex h-16 items-center justify-between gap-6">
             <a
               href="#top"
@@ -139,13 +126,12 @@ export function Navbar({
                         href={link.href}
                         aria-current={active ? "location" : undefined}
                         className={cn(
-                          "inline-flex min-h-11 items-center rounded-full px-4 text-small font-medium transition-colors duration-150 ease-out",
-                          active
-                            ? "bg-subtle text-fg"
-                            : "text-fg-muted hover:bg-subtle hover:text-fg",
+                          "relative inline-flex min-h-11 items-center rounded-full px-4 text-small font-medium transition-colors duration-150 ease-out",
+                          active ? "text-fg" : "text-fg-muted hover:bg-subtle hover:text-fg",
                         )}
                       >
-                        {link.label}
+                        {active ? <NavIndicator /> : null}
+                        <span className="relative">{link.label}</span>
                       </a>
                     </li>
                   );

@@ -27,18 +27,20 @@ export interface NavItem {
   external: boolean;
 }
 
-/** Page sections, in page order (app/page.tsx). */
+/**
+ * Page sections, in page order (app/page.tsx). "process" (How we work) and "faq" left the homepage
+ * in the second improvement pass; their content files stay in the repo.
+ */
 export type SectionId =
   | "top"
   | "about"
   | "partners"
   | "why"
   | "solutions"
-  | "process"
+  | "videos"
   | "iotdatahub"
   | "shop"
   | "paths"
-  | "faq"
   | "contact";
 
 export interface ProductEntry extends Verifiable {
