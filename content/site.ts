@@ -58,7 +58,7 @@ export const site = {
     verified: false,
     source:
       "https://res.cloudinary.com/ub24ixc5/image/upload/f_auto,q_auto/iotpioneers_logo_hosted (downloaded 2026.11.20 as PNG, transparent padding trimmed); bright variant from public/images/logo/company-logo.png (owner commit 8684f47, padding trimmed)",
-    todo: "client to confirm the logo and supply an icon-only SVG (navbar, favicon) and a vector lockup",
+    todo: "client to confirm the logo and supply an icon-only SVG (navbar, favicon) and a vector lockup; until then the favicon, touch and manifest icons are cut from this PNG lockup's mark (app/icon.png, app/apple-icon.png, app/favicon.ico, public/icons)",
   } satisfies Verifiable & {
     src: string;
     width: number;

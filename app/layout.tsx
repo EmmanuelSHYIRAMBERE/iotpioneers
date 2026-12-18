@@ -35,6 +35,14 @@ const inter = Inter({
 const preview = isPreviewMode();
 const siteUrl = resolveSiteUrl(site.siteUrl.text);
 
+/*
+ * Icons and share images come from the file conventions in app/, which Next.js links in <head>
+ * itself (they override any `icons` or `images` given here):
+ * - favicon.ico (16, 32 and 48px), icon.png (192px) and apple-icon.png (180px, opaque): the logo
+ *   mark from the lockup in bright gold on navy (the old icon.svg was a placeholder node motif);
+ * - manifest.ts: /manifest.webmanifest with 192, 512 and maskable 512px copies in public/icons;
+ * - opengraph-image.tsx and twitter-image.tsx: the same 1200 by 630 card for both.
+ */
 export const metadata: Metadata = {
   metadataBase: siteUrl,
   title: site.metaTitle.text,
