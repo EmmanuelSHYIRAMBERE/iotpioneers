@@ -6,7 +6,7 @@ import { mediaQueries, useMediaQuery } from "@/hooks/useMediaQuery";
 import { usePageVisibility } from "@/hooks/usePageVisibility";
 import { useReducedMotionPreference } from "@/hooks/useReducedMotionPreference";
 import { cn } from "@/lib/cn";
-import { duration, timing } from "@/lib/motion";
+import { timing } from "@/lib/motion";
 import {
   densityFor,
   ParticleNetworkEngine,
@@ -227,7 +227,7 @@ export function ParticleNetwork({
         ref={canvasRef}
         className="absolute inset-0 h-full w-full opacity-0 transition-opacity ease-out"
         style={{
-          transitionDuration: `${String(reduced ? timing.reducedFade : duration.cinematic)}ms`,
+          transitionDuration: `${String(reduced ? timing.reducedFade : timing.canvasFade)}ms`,
         }}
       />
     </div>

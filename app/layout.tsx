@@ -1,20 +1,25 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
+import { Inter, Space_Grotesk } from "next/font/google";
 import { contact } from "@/content/contact";
 import { site } from "@/content/site";
 import { socialLinks } from "@/content/social";
 import { SkipLink } from "@/components/layout/SkipLink";
 import { AnchorHighlight } from "@/components/ui/AnchorHighlight";
 import { MotionProvider } from "@/components/ui/MotionProvider";
+import { RevealObserver } from "@/components/ui/RevealObserver";
 import { buildOrganizationJsonLd } from "@/lib/structuredData";
 import { isPlaceholder, isPreviewMode, resolveSiteUrl } from "@/lib/verification";
-import { REDUCE_MOTION_STORAGE_KEY } from "@/lib/motion";
+import { REDUCE_MOTION_STORAGE_KEY, THEME_STORAGE_KEY } from "@/lib/motion";
 import "./globals.css";
 
+/*
+ * Two typefaces, both variable (one file each covers every weight): Space Grotesk for headings
+ * and Inter for everything else. The former third face (JetBrains Mono) is gone; figures use
+ * Inter's tabular numerals (`.tabular`).
+ */
 const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
   display: "swap",
   variable: "--font-space-grotesk",
   preload: true,
@@ -22,19 +27,9 @@ const spaceGrotesk = Space_Grotesk({
 
 const inter = Inter({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
   display: "swap",
   variable: "--font-inter",
   preload: true,
-});
-
-// Data font is used below the fold and in small labels only: not preloaded.
-const jetBrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  display: "swap",
-  variable: "--font-jetbrains-mono",
-  preload: false,
 });
 
 const preview = isPreviewMode();
@@ -67,15 +62,20 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#ffffff",
-  colorScheme: "light",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a1020" },
+  ],
+  colorScheme: "light dark",
 };
 
-// Applies the footer "Reduce motion" choice before first paint, so nothing flashes into motion.
-const reduceMotionScript = `try{if(localStorage.getItem(${JSON.stringify(REDUCE_MOTION_STORAGE_KEY)})==="true"){document.documentElement.dataset.reduceMotion="true"}}catch(e){}`;
-
-// Without JavaScript, every reveal stays visible.
-const noScriptStyles = `[data-reveal]{opacity:1!important;transform:none!important;clip-path:none!important}`;
+/*
+ * Runs before first paint (tiny, inline, so nothing flashes):
+ * - `js` on <html>: scroll reveals may start hidden (without it, everything stays visible);
+ * - a stored theme choice from the header toggle (otherwise the system theme applies in CSS);
+ * - the stored reduce motion choice, kept for visitors who set it before the switch was removed.
+ */
+const bootScript = `(function(){var d=document.documentElement;d.classList.add("js");try{var t=localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});if(t==="light"||t==="dark")d.dataset.theme=t;if(localStorage.getItem(${JSON.stringify(REDUCE_MOTION_STORAGE_KEY)})==="true")d.dataset.reduceMotion="true"}catch(e){}})()`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   const organization = buildOrganizationJsonLd({
@@ -90,14 +90,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="en"
-      className={`${spaceGrotesk.variable} ${inter.variable} ${jetBrainsMono.variable}`}
+      className={`${spaceGrotesk.variable} ${inter.variable}`}
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: reduceMotionScript }} />
-        <noscript>
-          <style>{noScriptStyles}</style>
-        </noscript>
+        <script dangerouslySetInnerHTML={{ __html: bootScript }} />
         {organization ? (
           <script
             type="application/ld+json"
@@ -109,6 +106,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <SkipLink />
         <MotionProvider>{children}</MotionProvider>
         <AnchorHighlight />
+        <RevealObserver />
       </body>
     </html>
   );

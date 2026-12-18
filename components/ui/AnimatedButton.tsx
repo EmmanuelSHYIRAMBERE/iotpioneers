@@ -3,44 +3,42 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { ArrowUpRight, Loader2, type LucideProps } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { ICON_STROKE } from "@/lib/tokens";
-import { MagneticInner } from "./MagneticInner";
-import { PressRipple } from "./PressRipple";
 
+/**
+ * Pill buttons (design system "Buttons"): primary (gold fill, navy text, 10.04:1), secondary
+ * (1px outline) and ghost, plus a plain text link style. Every state is drawn:
+ * - hover: fill or border steps one tone (fine pointers only, see the `hover` variant)
+ * - focus-visible: the global 2px focus ring with a 2px offset
+ * - active: presses down 1px
+ * - disabled: 40% opacity and a not-allowed cursor
+ * - loading: a spinner replaces the leading icon, `aria-busy`, and the button is disabled
+ * Colour, border and the press run 150ms ease-out. They are themed tokens, so a button inside a
+ * `.theme-dark` region (the CTA banner, the IoTDataHub stage) takes the dark values on its own.
+ */
 const buttonVariants = cva(
-  "group/btn relative inline-flex shrink-0 items-center justify-center gap-2 rounded-button font-display font-semibold whitespace-nowrap transition-[background-color,border-color,color,transform] duration-200 ease-standard select-none active:scale-97 disabled:pointer-events-none disabled:opacity-40 aria-disabled:pointer-events-none aria-disabled:opacity-40",
+  [
+    "group/btn relative inline-flex shrink-0 items-center justify-center gap-2 font-sans font-semibold whitespace-nowrap select-none",
+    "transition-[background-color,border-color,color,translate] duration-150 ease-out",
+    "active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40 disabled:active:translate-y-0",
+    "aria-disabled:pointer-events-none aria-disabled:opacity-40",
+  ],
   {
     variants: {
       variant: {
-        primary: "bg-bright-gold text-navy-950 hover:bg-bright-gold/80 active:bg-bright-gold/80",
-        secondary: "border bg-transparent",
-        ghost: "bg-transparent",
-        link: "min-h-0 gap-1.5 px-0 font-sans font-medium underline-offset-4 hover:underline",
+        primary:
+          "rounded-full bg-accent text-on-accent shadow-sm hover:bg-accent-hover active:bg-accent-hover",
+        secondary:
+          "rounded-full border border-line-strong bg-transparent text-fg hover:border-input hover:bg-subtle active:bg-subtle",
+        ghost: "rounded-full bg-transparent text-fg hover:bg-subtle active:bg-subtle",
+        link: "rounded-sm px-0 font-medium text-accent-text underline-offset-4 hover:underline active:translate-y-0",
       },
-      tone: { dark: "", light: "" },
       size: {
-        md: "min-h-11 px-5 text-[0.9375rem]",
-        lg: "min-h-13 px-7 text-base",
+        md: "min-h-11 px-6 text-small",
+        lg: "min-h-12 px-8 text-body",
       },
     },
-    compoundVariants: [
-      {
-        variant: "secondary",
-        tone: "dark",
-        className:
-          "border-cloud-50/24 text-cloud-50 hover:border-bright-gold hover:bg-bright-gold/8",
-      },
-      {
-        variant: "secondary",
-        tone: "light",
-        className: "border-navy-950/20 text-navy-950 hover:border-bright-gold hover:text-bright-gold",
-      },
-      { variant: "ghost", tone: "dark", className: "text-cloud-50 hover:bg-navy-800" },
-      { variant: "ghost", tone: "light", className: "text-navy-950 hover:bg-slate-100" },
-      { variant: "link", tone: "dark", className: "text-bright-gold" },
-      { variant: "link", tone: "light", className: "text-bright-gold" },
-      { variant: "link", size: ["md", "lg"], className: "min-h-11 px-0" },
-    ],
-    defaultVariants: { variant: "primary", tone: "dark", size: "md" },
+    compoundVariants: [{ variant: "link", size: ["md", "lg"], className: "min-h-11 px-0" }],
+    defaultVariants: { variant: "primary", size: "md" },
   },
 );
 
@@ -49,12 +47,9 @@ type ButtonVariantProps = VariantProps<typeof buttonVariants>;
 interface CommonProps {
   children: ReactNode;
   variant?: NonNullable<ButtonVariantProps["variant"]>;
-  tone?: NonNullable<ButtonVariantProps["tone"]>;
   size?: NonNullable<ButtonVariantProps["size"]>;
   icon?: ComponentType<LucideProps>;
   iconPosition?: "left" | "right";
-  /** Inner content follows the pointer (fine pointers only). */
-  magnetic?: boolean;
   className?: string;
   ariaLabel?: string;
 }
@@ -72,6 +67,7 @@ interface ButtonProps extends CommonProps {
   external?: never;
   type?: "button" | "submit";
   disabled?: boolean;
+  /** Shows a spinner, sets aria-busy and disables the button until the work finishes. */
   loading?: boolean;
   pressed?: boolean;
   onClick?: MouseEventHandler<HTMLButtonElement>;
@@ -84,18 +80,14 @@ export function AnimatedButton(props: AnimatedButtonProps) {
   const {
     children,
     variant = "primary",
-    tone = "dark",
     size = "md",
     icon: Icon,
     iconPosition = "right",
-    magnetic = false,
     className,
     ariaLabel,
   } = props;
 
   const iconSize = size === "lg" ? 18 : 16;
-  const iconClass =
-    "shrink-0 transition-transform duration-200 ease-standard group-hover/btn:translate-x-1";
   const isExternal = props.href !== undefined && props.external === true;
   const loading = props.href === undefined && props.loading === true;
 
@@ -106,15 +98,20 @@ export function AnimatedButton(props: AnimatedButtonProps) {
           aria-hidden="true"
           size={iconSize}
           strokeWidth={ICON_STROKE}
-          className="motion-loop animate-spin-ring"
+          className="motion-loop shrink-0 animate-spin-ring"
         />
       ) : null}
       {Icon && iconPosition === "left" && !loading ? (
         <Icon aria-hidden="true" size={iconSize} strokeWidth={ICON_STROKE} className="shrink-0" />
       ) : null}
-      <span className={cn(loading && "opacity-90")}>{children}</span>
+      <span>{children}</span>
       {Icon && iconPosition === "right" && !isExternal ? (
-        <Icon aria-hidden="true" size={iconSize} strokeWidth={ICON_STROKE} className={iconClass} />
+        <Icon
+          aria-hidden="true"
+          size={iconSize}
+          strokeWidth={ICON_STROKE}
+          className="shrink-0 transition-transform duration-150 ease-out group-hover/btn:translate-x-0.5"
+        />
       ) : null}
       {isExternal ? (
         <>
@@ -122,7 +119,7 @@ export function AnimatedButton(props: AnimatedButtonProps) {
             aria-hidden="true"
             size={iconSize}
             strokeWidth={ICON_STROKE}
-            className="shrink-0 transition-transform duration-200 ease-standard group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5"
+            className="shrink-0 transition-transform duration-150 ease-out group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5"
           />{" "}
           <span className="sr-only">(opens in a new tab)</span>
         </>
@@ -130,18 +127,7 @@ export function AnimatedButton(props: AnimatedButtonProps) {
     </>
   );
 
-  const magneticContent = magnetic ? <MagneticInner>{content}</MagneticInner> : content;
-  // Primary buttons get the soft press ripple (fine pointers only).
-  const inner =
-    variant === "primary" ? (
-      <>
-        <PressRipple />
-        {magneticContent}
-      </>
-    ) : (
-      magneticContent
-    );
-  const classes = cn(buttonVariants({ variant, tone, size }), className);
+  const classes = cn(buttonVariants({ variant, size }), className);
 
   if (props.href !== undefined) {
     return (
@@ -152,7 +138,7 @@ export function AnimatedButton(props: AnimatedButtonProps) {
         onClick={props.onClick}
         {...(isExternal ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       >
-        {inner}
+        {content}
       </a>
     );
   }
@@ -164,10 +150,10 @@ export function AnimatedButton(props: AnimatedButtonProps) {
       aria-label={ariaLabel}
       aria-pressed={props.pressed}
       aria-busy={loading || undefined}
-      disabled={props.disabled}
+      disabled={props.disabled === true || loading}
       onClick={props.onClick}
     >
-      {inner}
+      {content}
     </button>
   );
 }

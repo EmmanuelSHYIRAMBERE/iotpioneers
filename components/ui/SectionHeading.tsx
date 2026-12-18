@@ -1,15 +1,13 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
-import { WordReveal } from "./WordReveal";
 
 export interface SectionHeadingProps {
   eyebrow: string;
   title: string;
-  /** Emphasised trailing words, brightGold on dark or deepGold on light. */
+  /** Trailing words set in the accent text colour (gold on navy, deep gold on white). */
   emphasis?: string;
   lead?: ReactNode;
   level?: 2 | 3;
-  tone?: "onDark" | "onLight";
   align?: "left" | "center";
   id?: string;
   className?: string;
@@ -17,9 +15,9 @@ export interface SectionHeadingProps {
 }
 
 /**
- * Section header system (reference-ui-patterns): pill badge (the global `.eyebrow` class), an h2
- * at display L, then a subtitle at lead size kept to about 70 characters per line (the prose
- * container, 68ch). Left aligned by default; the Why and CTA headers pass align="center".
+ * Section header: the `.eyebrow` pill, an h2 at display L (40px desktop, 28px phones) with tight
+ * tracking, then a muted lead at 20px held to the 60ch measure. Left aligned by default; the page
+ * centres only the closing CTA.
  */
 export function SectionHeading({
   eyebrow,
@@ -27,37 +25,29 @@ export function SectionHeading({
   emphasis,
   lead,
   level = 2,
-  tone = "onLight",
   align = "left",
   id,
   className,
   titleClassName,
 }: SectionHeadingProps) {
   const Heading = level === 2 ? "h2" : "h3";
-  const dark = tone === "onDark";
   return (
     <div className={cn(align === "center" && "mx-auto text-center", className)}>
       <p className="eyebrow">{eyebrow}</p>
-      <Heading
-        id={id}
-        className={cn(
-          "mt-4 font-display text-display-l",
-          dark ? "text-cloud-50" : "text-navy-950",
-          titleClassName,
-        )}
-      >
-        <WordReveal
-          text={title}
-          {...(emphasis ? { emphasis } : {})}
-          emphasisClassName={dark ? "text-bright-gold" : "text-bright-gold"}
-        />
+      <Heading id={id} className={cn("mt-4 font-display text-display-l text-fg", titleClassName)}>
+        {title}
+        {emphasis ? (
+          <>
+            {" "}
+            <span className="text-accent-text">{emphasis}</span>
+          </>
+        ) : null}
       </Heading>
       {lead ? (
         <div
           className={cn(
-            "mt-5 max-w-prose text-lead",
+            "mt-4 max-w-prose text-lead text-fg-muted",
             align === "center" && "mx-auto",
-            dark ? "text-slate-400" : "text-slate-600",
           )}
         >
           {lead}

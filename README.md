@@ -11,7 +11,7 @@ The concept is **"Signal to Insight"**: a data signal starts as scattered nodes 
 
 ## Stack
 
-Next.js 16 (App Router, static), React 19, TypeScript 5.9 (strict), Tailwind CSS 4, Motion for React 12, GSAP 3 with ScrollTrigger (two scroll sequences only, loaded lazily), Lucide icons, zod (build-time content validation). Tests use Vitest with Testing Library, Playwright with axe, and Lighthouse CI.
+Next.js 16 (App Router, static), React 19, TypeScript 5.9 (strict), Tailwind CSS 4 (design tokens in `app/globals.css`, light and dark themes through `light-dark()`), Motion for React 12 (menus, pills, data tweens), CSS reveals with one shared IntersectionObserver, Canvas 2D for the globe and the CTA network, Lucide icons, zod (build-time content validation). Tests use Vitest with Testing Library, Playwright with axe, and Lighthouse CI.
 
 There are no chart, carousel, smooth-scroll, 3D or UI-kit libraries. The particle network is Canvas 2D, the chart is hand-built SVG and the carousel uses native scroll snap.
 
@@ -47,22 +47,24 @@ Open http://localhost:3000. The development server shows unverified content with
 ```
 app/                  layout (fonts, metadata, JSON-LD, skip link), page (section order),
                       globals.css (all design tokens), robots, sitemap, icon, Open Graph image
-components/layout/    Navbar, MobileNavigation, ProductsDropdown, Footer, Logo, SkipLink, BackToTop
-components/sections/  HeroSection, TechnologyMarquee, CompanyIntro, SolutionsIndex,
-                      DataHubShowcase, ShopShowcase, WhySection, ContactSection
-components/dashboard/ IoTDashboardPreview, DataHubStory (pinned story), DeviceList, AlertFeed,
-                      StepRail, DashboardSidebar, useDemoData
+components/layout/    Navbar, MobileNavigation, ProductsDropdown, Footer, NewsletterSignup,
+                      MobileCtaBar, Logo, SkipLink, BackToTop
+components/sections/  HeroSection, HeroGlobe, CompanyIntro, IntroImages, PartnersSection,
+                      WhySection, SolutionsIndex, ProcessSection, DataHubShowcase,
+                      ShopShowcase, PathTableSection, FaqSection, ContactSection
+components/dashboard/ IoTDashboardPreview, DataHubStory (sticky scroll story), DeviceList,
+                      AlertFeed, StepRail, DashboardSidebar, useDemoData
 components/shop/      ProductGallery, CategoryTabs, ProductCard, ProductIllustration
-components/visuals/   ParticleNetwork (+ particleNetworkEngine.ts), StaticNetwork,
-                      AnimatedBackground, AnimatedChart, SolutionIllustrations, PrincipleLine
-components/ui/        AnimatedButton, SectionHeading, SensorStatusCard, FeatureList, LoadingSkeleton,
-                      EmptyState, ErrorState, DemoBadge, CopyToClipboard, VerifyMarker,
-                      ReduceMotionToggle, ScrollProgressIndicator, PreviewBanner, Reveal, ...
+components/visuals/   ConnectedGlobe, ParticleNetwork (+ particleNetworkEngine.ts), StaticNetwork,
+                      AnimatedBackground, AnimatedChart, SolutionIllustrations
+components/ui/        AnimatedButton, SectionHeading, Accordion, ThemeToggle, Reveal,
+                      RevealObserver, FeatureList, IconTile, LoadingSkeleton, EmptyState,
+                      ErrorState, CopyToClipboard, VerifyMarker, SegmentedControl, ...
 content/              all copy, links and facts (typed), plus zod schemas
 hooks/                useReducedMotionPreference, useInView, useActiveSection, useMediaQuery,
-                      usePageVisibility
+                      usePageVisibility, useTheme
 lib/                  motion tokens, colour tokens, seeded random, demo data, verification,
-                      structured data, cn, assertNever
+                      structured data, cn, mailto, assertNever
 scripts/checkContent.ts  the content gate
 tests/unit, tests/e2e
 ```
@@ -76,12 +78,16 @@ All words, links and facts live in `content/`. You never need to touch `componen
 | Company name, page title, meta description, production domain, feature flags | `content/site.ts`           |
 | Menu links, product names and one-line descriptions                          | `content/navigation.ts`     |
 | Hero eyebrow, headline, supporting text, buttons                             | `content/hero.ts`           |
-| Marquee items                                                                | `content/marquee.ts`        |
 | About statement, overview, focus areas, photos, mission and vision           | `content/about.ts`          |
 | Solutions (titles, summaries, deliverables)                                  | `content/solutions.ts`      |
 | IoTDataHub copy, protocols, steps, features, demo badge text                 | `content/dataHub.ts`        |
 | Shop categories, highlighted products, audiences                             | `content/shopHighlights.ts` |
 | "Why IoT Pioneers" principles                                                | `content/principles.ts`     |
+| Partner logos and the partners heading                                       | `content/partners.ts`       |
+| "How we work" steps                                                          | `content/process.ts`        |
+| "Which do you need?" table                                                   | `content/pathTable.ts`      |
+| FAQ questions and answers                                                    | `content/faq.ts`            |
+| Footer "Product updates" sign-up                                             | `content/newsletter.ts`     |
 | Email, phone, address, hours, CTA copy                                       | `content/contact.ts`        |
 | Social links                                                                 | `content/social.ts`         |
 
@@ -110,10 +116,10 @@ Facts already published on the two live product sites (contact details, social l
 ## Performance and motion notes
 
 - Hero: Canvas 2D network (70, 45 or 28 nodes by viewport), spatial grid, typed arrays and no allocation in the frame loop, DPR capped at 2, 30 FPS cap on 4-core devices, paused off screen and in hidden tabs. A server-rendered SVG network is the no-JavaScript fallback.
-- The dashboard demo and GSAP load only when the IoTDataHub section is within one viewport, with a skeleton that reserves its height and a retry if the chunk fails. The CTA network mounts only near the viewport.
-- Every loop (canvas, marquee, live data, pulses) stops off screen and when the tab is hidden.
-- Reduced motion (system setting, or the footer "Reduce motion" toggle stored in localStorage) gives static frames, no pinning or parallax, a wrapped static marquee, and a paused dashboard with "Play live demo".
-- Without JavaScript all content is visible (a `noscript` style neutralises reveal transforms).
+- The dashboard demo loads only when the IoTDataHub section is within one viewport, with a skeleton that reserves its height and a retry if the chunk fails. The globe loads after the hero text; the CTA network mounts only near the viewport.
+- Every loop (globe, network, live data, pulses) stops off screen and when the tab is hidden.
+- Reduced motion (the system setting, or a stored manual choice) turns every transition and animation off: reveals start visible, the globe shows one still frame, and the live data stops.
+- Without JavaScript all content is visible: reveals only hide content once the layout script has added `js` to `<html>`, and every FAQ answer is shown.
 
 ## Decision log
 
@@ -136,6 +142,7 @@ Decisions where the brief was unclear or in conflict, resolved in favour of the 
 15. **TypeScript 5.9 rather than 7.0.** typescript-eslint and Next.js type checking target the 5.x compiler API.
 16. **Preview mode in development.** `npm run dev` sets `ALLOW_UNVERIFIED_CONTENT=true`, so markers, the banner and the `?shopState=loading|empty|error` test switch are available in development and preview builds and ignored in production.
 17. **Footer year** is computed at build time (static page). It updates on the next deploy.
+18. **UI redesign (2026.12), superseding items 7, 9 and 14.** Direction "Signal, dark-first": one gold accent (#FFAB31, gold text #8F5C00 on light), light and dark themes that follow the system with a header toggle, Space Grotesk and Inter only, 150/200/250ms ease-out motion that switches off completely under reduced motion, glass only on the navbar and the hero products card, and two gradient meshes (hero and CTA). New sections: partner logos, "How we work", FAQ and a mailto-based "Product updates" sign-up; a sticky call-to-action bar on phones. The marquee, navbar shrink and the CTA fade are gone. Details: `docs/04_technical_architecture.md` (decision log 37 to 48) and `docs/05_design_system.md`.
 
 ## Deployment
 

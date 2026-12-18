@@ -48,8 +48,11 @@ if (typeof window !== "undefined") {
         return [];
       }
     }
+    // Configurable so a test can swap in a controllable observer with vi.stubGlobal, which
+    // vi.unstubAllGlobals then restores.
     Object.defineProperty(window, "IntersectionObserver", {
       writable: true,
+      configurable: true,
       value: MockIntersectionObserver,
     });
   }

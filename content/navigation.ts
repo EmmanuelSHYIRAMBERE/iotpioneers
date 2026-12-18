@@ -10,7 +10,7 @@ export const navItems: readonly NavItem[] = [
   { label: "About", href: "#about", external: false },
   { label: "Solutions", href: "#solutions", external: false },
   { label: "Products", href: "#iotdatahub", external: false },
-  /** "Which do you need?" (section id "paths"), between Shop and Why in the page order. */
+  /** "Which do you need?" (section id "paths"), after the Shop in the page order. */
   { label: "Choose", href: "#paths", external: false },
   { label: "Contact", href: "#contact", external: false },
 ];
@@ -40,10 +40,13 @@ export const products: readonly ProductEntry[] = [
 
 export const primaryCta = { label: "Start a Project", href: "#contact" } as const;
 
+/** In page order. "How we work" and "FAQ" link the two sections added in the UI redesign. */
 export const footerCompanyLinks: readonly NavItem[] = [
   { label: "About", href: "#about", external: false },
-  { label: "Solutions", href: "#solutions", external: false },
-  { label: "Which do you need?", href: "#paths", external: false },
   { label: "Why IoT Pioneers", href: "#why", external: false },
+  { label: "Solutions", href: "#solutions", external: false },
+  { label: "How we work", href: "#process", external: false },
+  { label: "Which do you need?", href: "#paths", external: false },
+  { label: "FAQ", href: "#faq", external: false },
   { label: "Contact", href: "#contact", external: false },
 ];

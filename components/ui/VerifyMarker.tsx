@@ -5,7 +5,8 @@ export interface VerifyMarkerProps {
   verified: boolean;
   children: ReactNode;
   as?: "div" | "span" | "li";
-  className?: string;
+  /** Accepts undefined so wrappers can forward an optional className as is. */
+  className?: string | undefined;
   /** Where the small "Unverified" tag sits. */
   tagPosition?: "top-right" | "top-left";
 }
@@ -32,7 +33,7 @@ export function VerifyMarker({
       {show ? (
         <span
           className={cn(
-            "verify-tag pointer-events-none absolute -top-3 z-10 rounded-tag bg-preview px-1.5 py-0.5 font-mono text-[11px] leading-none font-medium tracking-wide text-white uppercase",
+            "verify-tag tabular pointer-events-none absolute -top-3 z-10 rounded-sm bg-preview px-1.5 py-0.5 font-sans text-[11px] leading-none font-medium tracking-wide text-fg uppercase",
             tagPosition === "top-right" ? "right-0" : "left-0",
           )}
           aria-hidden="true"

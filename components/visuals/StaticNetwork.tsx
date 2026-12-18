@@ -72,7 +72,7 @@ export function StaticNetwork({
           y1={link.y1.toFixed(1)}
           x2={link.x2.toFixed(1)}
           y2={link.y2.toFixed(1)}
-          stroke={colors.slate400}
+          stroke={colors.neutral400}
           strokeOpacity={(link.o * dim).toFixed(3)}
           strokeWidth="1"
         />
@@ -83,7 +83,7 @@ export function StaticNetwork({
           cx={node.x.toFixed(1)}
           cy={node.y.toFixed(1)}
           r={node.r.toFixed(2)}
-          fill={node.signal ? colors.cyan400 : colors.slate400}
+          fill={node.signal ? colors.cyan400 : colors.neutral400}
           fillOpacity={((node.signal ? 0.9 : 0.5) * dim).toFixed(2)}
         />
       ))}
@@ -174,7 +174,7 @@ export function StaticGlobe({ compact = false, className }: StaticGlobeProps) {
       className={cn("absolute inset-0 h-full w-full", className)}
     >
       <g transform={`translate(50 50) scale(${zoom.toFixed(3)}) translate(-50 -50)`}>
-        <circle cx="50" cy="50" r={GLOBE_R} fill={colors.navy900} fillOpacity="0.9" />
+        <circle cx="50" cy="50" r={GLOBE_R} fill={colors.neutral900} fillOpacity="0.9" />
         <g fill="none" stroke={colors.cyan400} strokeOpacity="0.14" strokeWidth="0.25">
           {graticule.map((d, i) => (
             <path key={i} d={d} />
@@ -183,7 +183,7 @@ export function StaticGlobe({ compact = false, className }: StaticGlobeProps) {
         <path
           d={`M${(50 + GLOBE_R * Math.cos(1.05 * Math.PI)).toFixed(1)} ${(50 + GLOBE_R * Math.sin(1.05 * Math.PI)).toFixed(1)}A${String(GLOBE_R)} ${String(GLOBE_R)} 0 0 1 ${(50 + GLOBE_R * Math.cos(1.6 * Math.PI)).toFixed(1)} ${(50 + GLOBE_R * Math.sin(1.6 * Math.PI)).toFixed(1)}`}
           fill="none"
-          stroke={colors.brightGold}
+          stroke={colors.gold400}
           strokeOpacity="0.3"
           strokeWidth="0.45"
         />
@@ -192,7 +192,7 @@ export function StaticGlobe({ compact = false, className }: StaticGlobeProps) {
             <path key={i} d={d} />
           ))}
         </g>
-        <circle cx={kx.toFixed(1)} cy={ky.toFixed(1)} r="0.9" fill={colors.pioneerGold} />
+        <circle cx={kx.toFixed(1)} cy={ky.toFixed(1)} r="0.9" fill={colors.gold600} />
       </g>
     </svg>
   );

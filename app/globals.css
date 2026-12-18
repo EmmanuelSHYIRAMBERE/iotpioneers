@@ -1,131 +1,36 @@
 @import "tailwindcss";
 
 /*
- * IoT Pioneers design tokens. Single source of truth for colour, type, radius and elevation.
- * Colour values are mirrored in lib/tokens.ts for canvas code; tests/unit/tokens.test.ts
- * keeps both in sync. Human readable reference: docs/05_design_system.md.
+ * IoT Pioneers design system: the single source of truth for colour, type, spacing, radius,
+ * elevation and motion. Human readable reference and contrast record: docs/05_design_system.md.
+ *
+ * Direction "Signal, dark-first" (Linear / Vercel qualities): the brand navy and the logo's gold
+ * as the one accent, tight spacing, 1px borders, soft layered shadows, restrained motion.
+ *
+ * Themes: every themed colour is a light-dark() pair, resolved against the root color-scheme, so
+ * the system preference works without JavaScript and the header toggle sets
+ * <html data-theme="light|dark">. `.theme-dark` forces dark inside one region (the IoTDataHub
+ * product stage and the closing CTA banner stay dark in both themes on purpose) by restating
+ * the dark values, because the built CSS resolves light-dark() tokens where they are declared.
+ *
+ * Raw palette values (neutral, gold, data, preview) are mirrored in lib/tokens.ts for canvas code;
+ * tests/unit/lib.test.ts keeps the two in step.
  */
-@theme {
-  --color-*: initial;
-  --color-navy-1000: #070c18;
-  --color-navy-950: #0a1020;
-  --color-navy-900: #142642;
-  --color-navy-800: #1b3156;
-  /* Brand gold, from the logo (design audit issue 1). Contrast record: docs/05_design_system.md. */
-  --color-pioneer-gold: #cc8800;
-  --color-bright-gold: #ffab31;
-  --color-deep-gold: #b87700;
-  /* Second chart series only. Electric Blue #2563EB is retired. */
-  --color-blue-400: #60a5fa;
-  --color-cyan-700: #0e7490;
-  --color-cyan-500: #06b6d4;
-  --color-cyan-400: #22d3ee;
-  --color-cloud-50: #f8fafc;
-  --color-white: #ffffff;
-  --color-slate-100: #f1f5f9;
-  --color-slate-200: #e2e8f0;
-  --color-slate-300: #cbd5e1;
-  --color-slate-400: #94a3b8;
-  --color-slate-600: #475569;
-  --color-amber-400: #ffab31;
-  --color-green-400: #34d399;
-  --color-red-400: #f87171;
-  /* Preview tooling only (unverified markers, preview notice). Magenta so it never reads as
-     brand gold. Never used for brand styling. */
-  --color-preview: #c026d3;
-  --color-transparent: transparent;
-  --color-current: currentColor;
 
-  /* Borders on dark surfaces */
-  --color-line-dark: rgb(148 163 184 / 0.16);
-  --color-line-dark-strong: rgb(148 163 184 / 0.32);
-  --color-line-dark-soft: rgb(148 163 184 / 0.12);
-
-  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, "SFMono-Regular", monospace;
-
-  /* Capped at 88px and by viewport height so the hero fits above the fold at 1366x768 (audit issue 8). */
-  --text-display-xl: min(clamp(2.75rem, 1.2rem + 4.2vw, 5.5rem), 10.5svh);
-  --text-display-xl--line-height: 0.98;
-  --text-display-xl--letter-spacing: -0.035em;
-  --text-display-xl--font-weight: 600;
-  --text-display-l: clamp(2.25rem, 1.5rem + 3.2vw, 4.5rem);
-  --text-display-l--line-height: 1.04;
-  --text-display-l--letter-spacing: -0.025em;
-  --text-display-l--font-weight: 600;
-  --text-h3: clamp(1.5rem, 1.2rem + 1.2vw, 2.25rem);
-  --text-h3--line-height: 1.15;
-  --text-h3--letter-spacing: -0.015em;
-  --text-h3--font-weight: 600;
-  /* Collapsible index rows (Solutions): 22 to 28px, so a row title never wraps at 1024px.
-     Real subsection titles keep h3. */
-  --text-row-title: clamp(1.375rem, 1rem + 0.8vw, 1.75rem);
-  --text-row-title--line-height: 1.2;
-  --text-row-title--letter-spacing: -0.01em;
-  --text-row-title--font-weight: 600;
-  /* Live reading value in status cards (dashboard). */
-  --text-reading: clamp(1.25rem, 0.9rem + 1vw, 2rem);
-  --text-reading--line-height: 1;
-  --text-h4: 1.25rem;
-  --text-h4--line-height: 1.3;
-  --text-h4--font-weight: 600;
-  --text-lead: clamp(1.125rem, 1rem + 0.4vw, 1.375rem);
-  --text-lead--line-height: 1.55;
-  --text-body: 1rem;
-  --text-body--line-height: 1.65;
-  --text-body-lg: 1.0625rem;
-  --text-body-lg--line-height: 1.65;
-  --text-small: 0.875rem;
-  --text-small--line-height: 1.5;
-  --text-legal: 0.8125rem;
-  --text-legal--line-height: 1.5;
-  --text-eyebrow: 0.75rem;
-  --text-eyebrow--line-height: 1.4;
-  --text-eyebrow--letter-spacing: 0.14em;
-  --text-data: clamp(1.75rem, 1.4rem + 1vw, 2.5rem);
-  --text-data--line-height: 1.1;
-  --text-menu: 2rem;
-  --text-menu--line-height: 1.2;
-
-  --radius-*: initial;
-  --radius-tag: 4px;
-  --radius-button: 8px;
-  --radius-card: 12px;
-  --radius-frame: 16px;
-  --radius-full: 9999px;
-
-  --shadow-*: initial;
-  --shadow-rest: 0 1px 3px rgb(10 16 32 / 0.08), 0 8px 24px rgb(10 16 32 / 0.08);
-  --shadow-hover: 0 16px 40px rgb(10 16 32 / 0.14);
-  --shadow-highlight: inset 0 1px 0 rgb(248 250 252 / 0.06);
-
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
-  --ease-in: cubic-bezier(0.4, 0, 1, 1);
-  --ease-in-out-sine: cubic-bezier(0.37, 0, 0.63, 1);
-
-  /* Fixed navbar height before scrolling (the scrolled bar is 64px). */
-  --spacing-nav: 80px;
-
-  /* IoTDataHub dashboard frame beside the steps (improvement run 2, task 5). */
-  --container-dashboard: 720px;
-  --container-page: 1280px;
-  --container-wide: 1440px;
-  --container-cta: 880px;
-  --container-lead: 600px;
-  --container-prose: 68ch;
-
-  --animate-pulse-dot: pulse-dot 2s var(--ease-in-out-sine) infinite;
-  --animate-scroll-cue: scroll-cue 1.8s var(--ease-in-out-sine) infinite;
-  --animate-shimmer: shimmer 1.6s linear infinite;
-  --animate-breathe: breathe 8s var(--ease-in-out-sine) infinite;
-  --animate-spin-ring: spin 1s linear infinite;
-  --animate-bob: bob 6s var(--ease-in-out-sine) infinite;
-  --animate-centre-pulse: centre-pulse 2.4s var(--ease-in-out-sine) infinite;
+/* Dark variant: an explicit dark theme, a forced dark region, or the system preference when the
+   visitor has not chosen a theme. */
+@custom-variant dark {
+  &:where([data-theme="dark"] *, .theme-dark, .theme-dark *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="light"]) *) {
+      @slot;
+    }
+  }
 }
 
-/* Hover effects only for hover capable, fine pointers (specification section 10, item 14). */
+/* Hover effects only for hover capable, fine pointers. */
 @custom-variant hover {
   @media (hover: hover) and (pointer: fine) {
     &:hover {
@@ -134,7 +39,7 @@
   }
 }
 
-/* Reduced motion: the system setting or the footer toggle. */
+/* Reduced motion: the system setting (or the stored manual choice, kept for compatibility). */
 @custom-variant reduce {
   @media (prefers-reduced-motion: reduce) {
     @slot;
@@ -142,6 +47,154 @@
   [data-reduce-motion="true"] & {
     @slot;
   }
+}
+
+@theme {
+  /* ---------------------------------------------------------------------------------------------
+   * Colour: raw palette
+   * ------------------------------------------------------------------------------------------- */
+  --color-*: initial;
+
+  /* Neutral: cool slate that darkens into the brand navy (950 is the brand navy). */
+  --color-neutral-50: #f8fafc;
+  --color-neutral-100: #f1f5f9;
+  --color-neutral-200: #e2e8f0;
+  --color-neutral-300: #cbd5e1;
+  --color-neutral-400: #94a3b8;
+  --color-neutral-500: #64748b;
+  --color-neutral-600: #475569;
+  --color-neutral-700: #2b3a55;
+  --color-neutral-800: #1b3156;
+  --color-neutral-900: #142642;
+  --color-neutral-950: #0a1020;
+
+  /* Gold: the single accent. 400 is the logo gold, 600 its deeper tone, 700 the text tone on light. */
+  --color-gold-50: #fff8eb;
+  --color-gold-100: #ffefd1;
+  --color-gold-200: #ffdca0;
+  --color-gold-300: #ffc566;
+  --color-gold-400: #ffab31;
+  --color-gold-500: #e69a19;
+  --color-gold-600: #cc8800;
+  --color-gold-700: #8f5c00;
+  --color-gold-800: #6e4700;
+  --color-gold-900: #4f3300;
+  --color-gold-950: #2e1e00;
+
+  /* Data colours: chart series, live signals and network lines only. Never actions or emphasis. */
+  --color-cyan-400: #22d3ee;
+  --color-cyan-700: #0e7490;
+  --color-blue-400: #60a5fa;
+
+  /* Preview tooling only (opt-in unverified markers). Never brand styling. */
+  --color-preview: #c026d3;
+
+  --color-white: #ffffff;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  /* ---------------------------------------------------------------------------------------------
+   * Colour: semantic, themed as light-dark(light, dark). Components use these.
+   * ------------------------------------------------------------------------------------------- */
+  /* Surfaces */
+  --color-canvas: light-dark(#ffffff, #0a1020);
+  --color-surface: light-dark(#f8fafc, #0e1629);
+  --color-raised: light-dark(#ffffff, #13203a);
+  --color-subtle: light-dark(#f1f5f9, #172238);
+  /* Text: fg 18.96:1 / 18.12:1, fg-muted 7.58:1 / 7.39:1 on canvas (light / dark) */
+  --color-fg: light-dark(#0a1020, #f8fafc);
+  --color-fg-muted: light-dark(#475569, #94a3b8);
+  /* Borders: hairlines are decorative; `input` meets 3:1 for form field boundaries. */
+  --color-line: light-dark(#e2e8f0, rgb(148 163 184 / 0.16));
+  --color-line-strong: light-dark(#cbd5e1, rgb(148 163 184 / 0.32));
+  --color-input: light-dark(#64748b, #94a3b8);
+  /* Accent: gold fill with navy text (10.04:1); gold text uses accent-text (5.68:1 / 10.04:1). */
+  --color-accent: #ffab31;
+  --color-accent-hover: light-dark(#e69a19, #ffc566);
+  --color-on-accent: #0a1020;
+  --color-accent-text: light-dark(#8f5c00, #ffab31);
+  --color-accent-soft: light-dark(rgb(255 171 49 / 0.14), rgb(255 171 49 / 0.12));
+  /* Status: never shown by colour alone. */
+  --color-success: light-dark(#15803d, #4ade80);
+  --color-warning: light-dark(#b45309, #fbbf24);
+  --color-error: light-dark(#b91c1c, #f87171);
+  /* Data signal colour for text and lines on either theme. */
+  --color-data: light-dark(#0e7490, #22d3ee);
+  /* Focus ring: 5.68:1 on white, 10.04:1 on navy. */
+  --color-focus: light-dark(#8f5c00, #ffab31);
+
+  /* ---------------------------------------------------------------------------------------------
+   * Typography: two typefaces, six sizes (14 / 16 / 20 / 28 / 40 / 64px)
+   * Desktop values here; headings step down one size on small screens (see :root below).
+   * ------------------------------------------------------------------------------------------- */
+  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --text-*: initial;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.5;
+  --text-body: 1rem;
+  --text-body--line-height: 1.6;
+  --text-lead: 1.25rem;
+  --text-lead--line-height: 1.5;
+  --text-h4: 1.25rem;
+  --text-h4--line-height: 1.3;
+  --text-h4--letter-spacing: -0.01em;
+  --text-h4--font-weight: 600;
+  --text-h3: 1.75rem;
+  --text-h3--line-height: 1.2;
+  --text-h3--letter-spacing: -0.02em;
+  --text-h3--font-weight: 600;
+  --text-display-l: 2.5rem;
+  --text-display-l--line-height: 1.1;
+  --text-display-l--letter-spacing: -0.03em;
+  --text-display-l--font-weight: 600;
+  --text-display-xl: 4rem;
+  --text-display-xl--line-height: 1.04;
+  --text-display-xl--letter-spacing: -0.04em;
+  --text-display-xl--font-weight: 600;
+
+  /* ---------------------------------------------------------------------------------------------
+   * Radius: 8 / 12 / 16 / pill
+   * ------------------------------------------------------------------------------------------- */
+  --radius-*: initial;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-full: 9999px;
+
+  /* ---------------------------------------------------------------------------------------------
+   * Elevation: three soft, layered levels. The ink colours are themed in :root below.
+   * ------------------------------------------------------------------------------------------- */
+  --shadow-*: initial;
+  --shadow-sm: 0 1px 2px var(--elevation-ink-soft), 0 1px 3px var(--elevation-ink-soft);
+  --shadow-md: 0 2px 4px var(--elevation-ink-soft), 0 8px 24px var(--elevation-ink);
+  --shadow-lg: 0 4px 8px var(--elevation-ink-soft), 0 24px 48px var(--elevation-ink-strong);
+
+  /* ---------------------------------------------------------------------------------------------
+   * Motion: 150ms buttons, 200ms cards, 250ms section reveals, all ease-out.
+   * The sine curve is for continuous ambient loops only (pulses, bobbing panels).
+   * ------------------------------------------------------------------------------------------- */
+  --ease-*: initial;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out-sine: cubic-bezier(0.37, 0, 0.63, 1);
+
+  --animate-pulse-dot: pulse-dot 2s var(--ease-in-out-sine) infinite;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-spin-ring: spin 1s linear infinite;
+  --animate-bob: bob 6s var(--ease-in-out-sine) infinite;
+
+  /* ---------------------------------------------------------------------------------------------
+   * Layout: 12 column grid, 1200px content width, breakpoints sm 640, md 768, lg 1024, xl 1280.
+   * Spacing uses the 8px scale only: 8, 16, 24, 32, 48, 64, 96, 128 (Tailwind 2, 4, 6, 8, 12, 16,
+   * 24, 32). Touch targets are sized, not spaced: min-h-11 is the 44px minimum.
+   * ------------------------------------------------------------------------------------------- */
+  --spacing-nav: 64px;
+
+  --container-page: 1200px;
+  --container-dashboard: 720px;
+  --container-lead: 600px;
+  --container-prose: 60ch;
 }
 
 @keyframes pulse-dot {
@@ -154,37 +207,12 @@
     opacity: 0;
   }
 }
-@keyframes scroll-cue {
-  0% {
-    transform: translateY(0);
-    opacity: 0;
-  }
-  15% {
-    opacity: 1;
-  }
-  85% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(42px);
-    opacity: 0;
-  }
-}
 @keyframes shimmer {
   0% {
     transform: translateX(-100%);
   }
   100% {
     transform: translateX(100%);
-  }
-}
-@keyframes breathe {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.04);
   }
 }
 @keyframes spin {
@@ -201,22 +229,124 @@
     transform: translateY(-4px);
   }
 }
-@keyframes centre-pulse {
-  0%,
-  100% {
-    transform: scale(1);
+/* Hero entrance: a 16px fade-up. The h1 (the LCP element) only moves; it is never transparent. */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    translate: 0 16px;
   }
-  50% {
-    transform: scale(1.15);
+}
+@keyframes rise-in-solid {
+  from {
+    translate: 0 16px;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
   }
 }
 
 @layer base {
-  html {
+  :root {
+    color-scheme: light dark;
+
+    /* Elevation ink: soft navy on light, deeper black on dark. */
+    --elevation-ink-soft: light-dark(rgb(10 16 32 / 0.05), rgb(0 0 0 / 0.3));
+    --elevation-ink: light-dark(rgb(10 16 32 / 0.08), rgb(0 0 0 / 0.4));
+    --elevation-ink-strong: light-dark(rgb(10 16 32 / 0.14), rgb(0 0 0 / 0.55));
+
+    /* Motion durations for CSS (components use duration-150 / 200 / 250). */
+    --duration-button: 150ms;
+    --duration-card: 200ms;
+    --duration-reveal: 250ms;
+    --reveal-distance: 16px;
+
+    /* Page padding and grid gutters, on the 8px scale. */
+    --page-pad: 16px;
+    --grid-gap: 16px;
+  }
+  @media (min-width: 640px) {
+    :root {
+      --page-pad: 24px;
+    }
+  }
+  @media (min-width: 768px) {
+    :root {
+      --page-pad: 32px;
+      --grid-gap: 24px;
+    }
+  }
+  @media (min-width: 1024px) {
+    :root {
+      --grid-gap: 32px;
+    }
+  }
+  /* Type steps down one size on smaller screens: 64 → 40, 40 → 28, 28 → 20, 20 → 16. */
+  @media (max-width: 1023px) {
+    :root {
+      --text-display-xl: 2.5rem;
+      --text-h3: 1.25rem;
+    }
+  }
+  @media (max-width: 767px) {
+    :root {
+      --text-display-l: 1.75rem;
+      --text-lead: 1rem;
+    }
+  }
+
+  /* Theme selection: system by default, the header toggle stores an explicit choice. */
+  :root[data-theme="light"] {
     color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+  }
+  /* A region that stays dark in both themes. `color` is set again because the inherited value
+     was already resolved against the light scheme. */
+  .theme-dark {
+    color-scheme: dark;
+    /* The production CSS pipeline (Lightning CSS) compiles light-dark() into variables that are
+       resolved where each token is declared (:root), so the dark values are restated here.
+       Keep them in step with the @theme pairs above. */
+    --color-canvas: #0a1020;
+    --color-surface: #0e1629;
+    --color-raised: #13203a;
+    --color-subtle: #172238;
+    --color-fg: #f8fafc;
+    --color-fg-muted: #94a3b8;
+    --color-line: rgb(148 163 184 / 0.16);
+    --color-line-strong: rgb(148 163 184 / 0.32);
+    --color-input: #94a3b8;
+    --color-accent-hover: #ffc566;
+    --color-accent-text: #ffab31;
+    --color-accent-soft: rgb(255 171 49 / 0.12);
+    --color-success: #4ade80;
+    --color-warning: #fbbf24;
+    --color-error: #f87171;
+    --color-data: #22d3ee;
+    --color-focus: #ffab31;
+    --elevation-ink-soft: rgb(0 0 0 / 0.3);
+    --elevation-ink: rgb(0 0 0 / 0.4);
+    --elevation-ink-strong: rgb(0 0 0 / 0.55);
+    color: var(--color-fg);
+  }
+
+  /*
+   * Scroll padding keeps anchor targets and keyboard focus clear of the fixed bars: the 64px navbar
+   * at the top and, below lg, the sticky mobile CTA bar at the bottom (WCAG 2.4.11).
+   */
+  html {
     scroll-behavior: smooth;
+    scroll-padding-top: var(--spacing-nav);
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+  }
+  @media (max-width: 1023px) {
+    html {
+      scroll-padding-bottom: 96px;
+    }
   }
   @media (prefers-reduced-motion: reduce) {
     html {
@@ -227,9 +357,35 @@
     scroll-behavior: auto;
   }
 
+  /*
+   * Reduced motion: every CSS transition and animation finishes at once. Motion for React drops
+   * its transforms through MotionProvider, scroll reveals start visible, and the globe shows its
+   * still frame.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-delay: 0ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      transition-delay: 0ms !important;
+    }
+  }
+  html[data-reduce-motion="true"] *,
+  html[data-reduce-motion="true"] *::before,
+  html[data-reduce-motion="true"] *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+
   body {
-    background-color: var(--color-white);
-    color: var(--color-navy-950);
+    background-color: var(--color-canvas);
+    color: var(--color-fg);
     font-family: var(--font-sans);
     font-size: var(--text-body);
     line-height: var(--text-body--line-height);
@@ -239,35 +395,10 @@
     text-rendering: optimizeLegibility;
     overflow-x: clip;
   }
-  @media (min-width: 1024px) {
-    body {
-      font-size: var(--text-body-lg);
-    }
-  }
 
-  /* Anchor targets clear the scrolled navbar. */
-  section[id],
-  [data-anchor] {
-    scroll-margin-top: 64px;
-  }
-
-  /* Focus: 2px solid, 2px offset; colour follows the surface. */
-  /* brightGold on dark (9.01:1), deepGold on light (5.49:1 on cloud50). */
-  :root {
-    --focus-ring: var(--color-bright-gold);
-  }
-  .surface-light {
-    --focus-ring: var(--color-bright-gold);
-  }
-  .surface-dark {
-    --focus-ring: var(--color-bright-gold);
-  }
-  /* Dark sections that stay dark (hero, mobile menu) keep cloud-50 text. */
-  .surface-dark-forced {
-    --focus-ring: var(--color-bright-gold);
-  }
+  /* Focus: 2px solid, 2px offset, gold toned for the surface it sits on. */
   :focus-visible {
-    outline: 2px solid var(--focus-ring);
+    outline: 2px solid var(--color-focus);
     outline-offset: 2px;
   }
   :focus:not(:focus-visible) {
@@ -275,8 +406,8 @@
   }
 
   ::selection {
-    background: var(--color-bright-gold);
-    color: var(--color-navy-950);
+    background: var(--color-gold-300);
+    color: var(--color-neutral-950);
   }
 
   em,
@@ -293,6 +424,14 @@
   p {
     text-wrap: pretty;
   }
+
+  /*
+   * Without JavaScript the accordion buttons cannot toggle, so every answer is shown. In the base
+   * layer with !important to outrank Tailwind's preflight rule for [hidden].
+   */
+  html:not(.js) [data-accordion-panel][hidden] {
+    display: block !important;
+  }
 }
 
 @layer components {
@@ -302,190 +441,149 @@
     margin-inline: auto;
     padding-inline: var(--page-pad);
   }
-  .container-wide {
-    width: 100%;
-    max-width: calc(var(--container-wide) + 2 * var(--page-pad));
-    margin-inline: auto;
-    padding-inline: var(--page-pad);
-  }
-  :root {
-    --page-pad: 20px;
-  }
-  @media (min-width: 640px) {
-    :root {
-      --page-pad: 24px;
-    }
-  }
-  @media (min-width: 768px) {
-    :root {
-      --page-pad: 40px;
-    }
-  }
-  @media (min-width: 1024px) {
-    :root {
-      --page-pad: 56px;
-    }
-  }
-  @media (min-width: 1280px) {
-    :root {
-      --page-pad: 64px;
-    }
-  }
 
-  /* 12 / 8 / 4 column grid with the specified gutters. */
+  /* 4 / 8 / 12 column grid. */
   .grid-page {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    column-gap: 16px;
+    column-gap: var(--grid-gap);
   }
   @media (min-width: 768px) {
     .grid-page {
       grid-template-columns: repeat(8, minmax(0, 1fr));
-      column-gap: 20px;
     }
   }
   @media (min-width: 1024px) {
     .grid-page {
       grid-template-columns: repeat(12, minmax(0, 1fr));
-      column-gap: 24px;
-    }
-  }
-  @media (min-width: 1280px) {
-    .grid-page {
-      column-gap: 32px;
     }
   }
 
-  /* Hero content starts below the fixed navbar plus 48px (audit issue 7). */
+  /* Section rhythm: 64px on phones and tablets, 96px from lg. Two sections meet at 128 or 192px. */
+  .section-pad {
+    padding-block: 64px;
+  }
+  @media (min-width: 1024px) {
+    .section-pad {
+      padding-block: 96px;
+    }
+  }
+
+  /* Hero content starts below the sticky navbar plus 48px. */
   .hero-offset {
     padding-top: calc(var(--spacing-nav) + 48px);
   }
 
   /*
-   * Section rhythm (audit issue 6). Top padding is larger than bottom padding, so where two
-   * sections meet the combined empty space stays at or under about 200px:
-   * 56 + 72 = 128 (mobile), 72 + 96 = 168 (md), 80 + 112 = 192 (lg and up).
-   */
-  .section-pad {
-    padding-top: 72px;
-    padding-bottom: 56px;
-  }
-  @media (min-width: 768px) {
-    .section-pad {
-      padding-top: 96px;
-      padding-bottom: 72px;
-    }
-  }
-  @media (min-width: 1024px) {
-    .section-pad {
-      padding-top: 112px;
-      padding-bottom: 80px;
-    }
-  }
-  /*
-   * A section that follows one on the same surface (Solutions after About) uses a smaller top
-   * padding, because no change of surface marks the join.
-   */
-  .section-pad-joined {
-    padding-top: 56px;
-  }
-  @media (min-width: 768px) {
-    .section-pad-joined {
-      padding-top: 72px;
-    }
-  }
-  @media (min-width: 1024px) {
-    .section-pad-joined {
-      padding-top: 80px;
-    }
-  }
-
-  /*
-   * Section badge (reference-ui-patterns: pill badge). A full radius pill, 28px tall, 12px side
-   * padding, mono 12px uppercase with a 6px gold dot. Dark: navy900 fill, brightGold text (7.21:1),
-   * gold hairline. Light: white fill, deepGold text (5.75:1), deepGold hairline.
+   * Section badge: a 32px pill with a 6px gold dot, small caps label in the accent text colour
+   * (5.68:1 on white, 8.59:1 on raised navy). A long label wraps inside the pill on phones.
    */
   .eyebrow {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    min-height: 28px;
-    padding-inline: 12px;
-    border-radius: 9999px;
-    border: 1px solid color-mix(in srgb, var(--color-bright-gold) 35%, transparent);
-    background: var(--color-white);
-    font-family: var(--font-mono);
+    min-height: 32px;
+    padding: 6px 16px;
+    border-radius: 16px;
+    border: 1px solid var(--color-line);
+    background: var(--color-raised);
+    font-family: var(--font-sans);
     font-weight: 500;
-    font-size: var(--text-eyebrow);
-    line-height: var(--text-eyebrow--line-height);
-    letter-spacing: var(--text-eyebrow--letter-spacing);
+    font-size: var(--text-small);
+    line-height: 1.25;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--color-bright-gold);
+    text-wrap: balance;
+    color: var(--color-accent-text);
   }
   .eyebrow::before {
     content: "";
     width: 6px;
     height: 6px;
     border-radius: 9999px;
-    background: currentColor;
+    background: var(--color-accent);
     flex: none;
   }
-  .surface-light .eyebrow {
-    border-color: color-mix(in srgb, var(--color-bright-gold) 35%, transparent);
-    background: var(--color-white);
-    color: var(--color-bright-gold);
-  }
-  /* Plain mono label (no pill), for small labels such as the scroll cue. */
-  .label-mono {
-    font-family: var(--font-mono);
+
+  /* Small uppercase label for indices and metadata. */
+  .label {
+    font-family: var(--font-sans);
     font-weight: 500;
-    font-size: var(--text-eyebrow);
-    line-height: var(--text-eyebrow--line-height);
-    letter-spacing: var(--text-eyebrow--letter-spacing);
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    letter-spacing: 0.08em;
     text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
   }
 
   /*
-   * Anchor arrival: the target heading's gold underline grows and fades (1200ms, runTiming).
-   * brightGold on dark, deepGold on light.
+   * Glass: the sticky navbar and one featured card in the hero only. Translucent canvas with a
+   * 16px blur and a hairline; solid where backdrop-filter is unsupported.
    */
-  [data-anchor-highlight] {
-    --anchor-line: var(--color-bright-gold);
-    background-image: linear-gradient(
-      color-mix(in srgb, var(--anchor-line) var(--anchor-alpha), transparent),
-      color-mix(in srgb, var(--anchor-line) var(--anchor-alpha), transparent)
-    );
-    background-repeat: no-repeat;
-    background-position: left bottom;
-    animation: anchor-underline 1200ms var(--ease-out-expo) both;
+  .glass {
+    background-color: color-mix(in srgb, var(--color-canvas) 72%, transparent);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    backdrop-filter: blur(16px) saturate(140%);
   }
-  .surface-light [data-anchor-highlight] {
-    --anchor-line: var(--color-bright-gold);
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass {
+      background-color: var(--color-canvas);
+    }
   }
 
   /*
-   * Compact dashboard density (improvement run 2, task 5). Inside the IoTDataHub mockup the type
-   * tokens are rescaled so the whole frame fits one viewport beside the steps. Text inside the
-   * mockup may go down to 12px: a logged exception to the 14px minimum (decision log 27).
+   * Card hover lift: up 4px with a stronger shadow over 200ms. The larger shadow lives on a pseudo
+   * layer that fades in, so only transform and opacity animate. Fine pointers lift on hover; every
+   * pointer type lifts on keyboard focus. Reduced motion keeps the shadow change and drops the lift.
    */
-  .dashboard-compact {
-    --text-small: 0.75rem;
-    --text-small--line-height: 1.4;
-    --text-body: 0.8125rem;
-    --text-h3: 1.25rem;
-    --text-h4: 1rem;
-    --text-reading: 1.25rem;
+  .card-lift {
+    position: relative;
+    isolation: isolate;
+    transition:
+      translate var(--duration-card) var(--ease-out),
+      border-color var(--duration-card) var(--ease-out);
   }
-
-  /* Headline glow (hero h1 and CTA headline only; never body text or the gradient word). */
-  .text-glow-gold {
-    text-shadow: 0 0 40px color-mix(in srgb, var(--color-bright-gold) 25%, transparent);
+  .card-lift::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    box-shadow: var(--shadow-lg);
+    opacity: 0;
+    transition: opacity var(--duration-card) var(--ease-out);
+    pointer-events: none;
+  }
+  .card-lift:focus-visible,
+  .card-lift:has(:focus-visible) {
+    translate: 0 -4px;
+  }
+  .card-lift:focus-visible::after,
+  .card-lift:has(:focus-visible)::after {
+    opacity: 1;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .card-lift:hover {
+      translate: 0 -4px;
+    }
+    .card-lift:hover::after {
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .card-lift,
+    .card-lift::after {
+      transition: none;
+    }
+    .card-lift:hover,
+    .card-lift:focus-visible,
+    .card-lift:has(:focus-visible) {
+      translate: none;
+    }
   }
 
   /*
-   * Card system top bar: a 2px brightGold to pioneerGold bar along the top edge that grows from
-   * the left on hover (fine pointers) and on focus within. Put `card-topbar` on a positioned card
-   * with overflow hidden or a matching radius.
+   * Card top bar (FeatureList): a 2px gold bar that grows from the left on hover and focus within.
    */
   .card-topbar {
     position: relative;
@@ -496,10 +594,10 @@
     inset-inline: 0;
     top: 0;
     height: 2px;
-    background-image: linear-gradient(90deg, var(--color-bright-gold), var(--color-bright-gold));
+    background: var(--color-accent);
     transform: scaleX(0);
     transform-origin: left;
-    transition: transform 300ms var(--ease-out-expo);
+    transition: transform var(--duration-card) var(--ease-out);
     pointer-events: none;
     z-index: 1;
   }
@@ -516,79 +614,133 @@
       transition: none;
     }
   }
-  [data-reduce-motion="true"] .card-topbar::before {
-    transition: none;
-  }
 
-  /* The single allowed gradient text: "Intelligence" in the hero, brightGold to pioneerGold. */
-  .text-gradient-gold {
-    background-image: linear-gradient(90deg, var(--color-bright-gold), var(--color-bright-gold));
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    -webkit-box-decoration-break: clone;
-    box-decoration-break: clone;
+  /*
+   * The two gradient meshes on the page: behind the hero and behind the closing CTA banner.
+   * Gold and navy only: no purple or blue washes. Do not add a third.
+   */
+  .mesh-hero {
+    --mesh-gold: light-dark(rgb(255 171 49 / 0.2), rgb(255 171 49 / 0.14));
+    --mesh-cool: light-dark(rgb(148 163 184 / 0.22), rgb(27 49 86 / 0.7));
+    --mesh-warm: light-dark(rgb(255 197 102 / 0.14), rgb(255 171 49 / 0.06));
+    background-image:
+      radial-gradient(44% 56% at 80% 40%, var(--mesh-gold), transparent 72%),
+      radial-gradient(40% 50% at 8% 90%, var(--mesh-cool), transparent 72%),
+      radial-gradient(36% 40% at 46% -6%, var(--mesh-warm), transparent 72%);
+  }
+  /* The CTA glow sits low on the right, under the network's converge point and the contact
+     details; the pitch on the left stays on near-solid navy. Peak alphas are capped so muted text
+     keeps 4.5:1 at the worst point, even over the 5% photo texture (docs/05, contrast record). */
+  .mesh-cta {
+    background-color: var(--color-neutral-950);
+    background-image:
+      radial-gradient(50% 80% at 88% 110%, rgb(255 171 49 / 0.16), transparent 70%),
+      radial-gradient(46% 70% at 8% -10%, rgb(27 49 86 / 0.9), transparent 72%),
+      radial-gradient(30% 50% at 24% 120%, rgb(255 197 102 / 0.06), transparent 70%);
   }
 
   /*
-   * The only three background gradients on the page (specification section 6).
-   * Do not add a fourth.
+   * Section reveal: a 16px fade-up over 250ms, once, started by one shared IntersectionObserver
+   * (components/ui/Reveal.tsx). Content is hidden only when JavaScript has run (`.js` on <html>),
+   * so it is always visible without scripts, and never hidden under reduced motion.
    */
-  .bg-glow-hero {
-    background-image: radial-gradient(
-      closest-side,
-      color-mix(in srgb, var(--color-bright-gold) 22%, transparent),
-      transparent
-    );
+  [data-reveal] {
+    transition:
+      opacity var(--duration-reveal) var(--ease-out),
+      translate var(--duration-reveal) var(--ease-out);
+    transition-delay: var(--reveal-delay, 0ms);
   }
-  .bg-glow-datahub {
-    background-image: radial-gradient(
-      closest-side,
-      color-mix(in srgb, var(--color-bright-gold) 18%, transparent),
-      transparent
-    );
+  .js [data-reveal]:not([data-revealed]) {
+    opacity: 0;
+    translate: 0 var(--reveal-distance);
   }
-  .bg-cta-gradient {
-    /* Gold stop: brightGold mixed 8% into white. */
-    background-image: linear-gradient(
-      135deg,
-      var(--color-white) 0%,
-      var(--color-cloud-50) 60%,
-      color-mix(in srgb, var(--color-bright-gold) 8%, var(--color-cloud-50)) 100%
-    );
-  }
-  /*
-   * Hero readability veil (specification 9.02, "Readability protection"): a functional overlay
-   * that keeps the text over a calm area, not a decorative background.
-   */
-  .bg-hero-veil {
-    background-image: linear-gradient(to right, rgb(10 16 32 / 0.85) 0%, transparent 60%);
-  }
-  @media (max-width: 767px) {
-    .bg-hero-veil {
-      background-image: linear-gradient(
-        to top,
-        rgb(10 16 32 / 0.92) 0%,
-        rgb(10 16 32 / 0.6) 50%,
-        transparent 62%
-      );
+  @media (prefers-reduced-motion: reduce) {
+    [data-reveal] {
+      transition: none;
+    }
+    .js [data-reveal]:not([data-revealed]) {
+      opacity: 1;
+      translate: none;
     }
   }
-  /* Fade the CTA into the footer colour over its last 120px (part of gradient 3). */
-  .bg-cta-fade {
-    background-image: linear-gradient(to bottom, transparent, var(--color-slate-100));
+  html[data-reduce-motion="true"] [data-reveal] {
+    transition: none;
+    opacity: 1;
+    translate: none;
   }
 
-  /* Engineering canvas: 48px dot grid drawn as an SVG pattern (not a gradient). */
-  .bg-dot-grid {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Ccircle cx='1' cy='1' r='1' fill='%2394A3B8' fill-opacity='0.08'/%3E%3C/svg%3E");
-    background-size: 48px 48px;
+  /* Accordion answers fade in when opened (200ms, opacity only). */
+  .accordion-panel:not([hidden]) {
+    animation: fade-in var(--duration-card) var(--ease-out);
   }
 
-  /* Optional Imigongo inspired texture (client approval required, off by default). */
+  /*
+   * Mobile sticky CTA bar: slides up from below the viewport once the hero has scrolled away.
+   * Hidden from lg, where the navbar's CTA is always visible.
+   */
+  .mobile-cta {
+    translate: 0 calc(100% + 16px);
+    transition: translate var(--duration-card) var(--ease-out);
+  }
+  .mobile-cta[data-visible="true"] {
+    translate: 0 0;
+  }
+
+  /* Hero entrance (CSS only, so it runs before hydration). */
+  .hero-rise {
+    animation: rise-in var(--duration-reveal) var(--ease-out) both;
+    animation-delay: var(--rise-delay, 0ms);
+  }
+  .hero-rise-solid {
+    animation: rise-in-solid var(--duration-reveal) var(--ease-out) both;
+    animation-delay: var(--rise-delay, 0ms);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero-rise,
+    .hero-rise-solid {
+      animation: none;
+    }
+  }
+  html[data-reduce-motion="true"] :is(.hero-rise, .hero-rise-solid) {
+    animation: none;
+  }
+
+  /*
+   * Anchor arrival: the target heading's gold underline grows (250ms), holds, then fades (250ms).
+   */
+  [data-anchor-highlight] {
+    background-image: linear-gradient(
+      color-mix(in srgb, var(--color-accent) var(--anchor-alpha), transparent),
+      color-mix(in srgb, var(--color-accent) var(--anchor-alpha), transparent)
+    );
+    background-repeat: no-repeat;
+    background-position: left bottom;
+    animation: anchor-underline 900ms var(--ease-out) both;
+  }
+
+  /*
+   * Compact dashboard density (logged exception, decision log 27): inside the IoTDataHub mockup
+   * the type tokens are rescaled so the whole frame fits one viewport beside the steps. Text inside
+   * the mockup may go down to 12px.
+   */
+  .dashboard-compact {
+    --text-small: 0.75rem;
+    --text-small--line-height: 1.4;
+    --text-body: 0.8125rem;
+    --text-h3: 1.25rem;
+    --text-h4: 1rem;
+  }
+
+  /*
+   * Optional Imigongo inspired texture (client approval required, off by default). Drawn as a mask
+   * over the current text colour, so it reads in both themes.
+   */
   .bg-imigongo {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='32' viewBox='0 0 64 32'%3E%3Cpath d='M0 16 L8 4 L16 16 L24 4 L32 16 L40 4 L48 16 L56 4 L64 16 M0 28 L8 16 L16 28 L24 16 L32 28 L40 16 L48 28 L56 16 L64 28' fill='none' stroke='%23F8FAFC' stroke-width='1.5'/%3E%3C/svg%3E");
-    background-size: 64px 32px;
+    background-color: currentColor;
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='32' viewBox='0 0 64 32'%3E%3Cpath d='M0 16 L8 4 L16 16 L24 4 L32 16 L40 4 L48 16 L56 4 L64 16 M0 28 L8 16 L16 28 L24 16 L32 28 L40 16 L48 28 L56 16 L64 28' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='32' viewBox='0 0 64 32'%3E%3Cpath d='M0 16 L8 4 L16 16 L24 4 L32 16 L40 4 L48 16 L56 4 L64 16 M0 28 L8 16 L16 28 L24 16 L32 28 L40 16 L48 28 L56 16 L64 28' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E");
+    -webkit-mask-size: 64px 32px;
+    mask-size: 64px 32px;
   }
 
   .sr-only-focusable:not(:focus):not(:focus-within) {
@@ -633,7 +785,7 @@ html[data-reduce-motion="true"] .motion-loop {
   animation: none !important;
 }
 
-/* Anchor arrival underline: grows from the left, then fades. */
+/* Anchor arrival underline: grows from the left, holds, then fades. */
 @property --anchor-alpha {
   syntax: "<percentage>";
   inherits: false;
@@ -644,7 +796,11 @@ html[data-reduce-motion="true"] .motion-loop {
     background-size: 0% 3px;
     --anchor-alpha: 100%;
   }
-  45% {
+  28% {
+    background-size: 100% 3px;
+    --anchor-alpha: 100%;
+  }
+  72% {
     background-size: 100% 3px;
     --anchor-alpha: 100%;
   }

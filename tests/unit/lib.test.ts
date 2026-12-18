@@ -15,11 +15,12 @@ import {
 } from "@/lib/demoData";
 import {
   cssEase,
+  distance,
   duration,
   ease,
-  spring,
   stagger,
   staggerDelay,
+  transition,
   MAX_STAGGERED_ITEMS,
 } from "@/lib/motion";
 import { createSeededRandom } from "@/lib/seededRandom";
@@ -93,24 +94,36 @@ describe("demoData", () => {
 });
 
 describe("motion tokens", () => {
-  it("match the specification", () => {
-    expect(duration).toEqual({
-      instant: 120,
-      fast: 200,
-      base: 300,
-      moderate: 480,
-      reveal: 700,
-      cinematic: 1200,
-    });
-    expect(ease.outExpo).toEqual([0.16, 1, 0.3, 1]);
-    expect(cssEase("standard")).toBe("cubic-bezier(0.4, 0, 0.2, 1)");
-    expect(spring.snappy).toMatchObject({ stiffness: 400, damping: 32 });
-    expect(spring.soft).toMatchObject({ stiffness: 150, damping: 18 });
-    expect(stagger).toEqual({ words: 70, lines: 90, listItems: 60, cards: 80 });
+  it("match the specification (UI redesign: 150 / 200 / 250ms, ease-out, 16px)", () => {
+    expect(duration).toEqual({ button: 150, card: 200, reveal: 250 });
+    expect(ease.out).toEqual([0.22, 1, 0.36, 1]);
+    expect(cssEase("out")).toBe("cubic-bezier(0.22, 1, 0.36, 1)");
+    expect(distance.reveal).toBe(16);
+    expect(distance.lift).toBe(4);
+    expect(stagger).toEqual({ cards: 60, items: 60, rows: 60, pills: 40 });
+  });
+
+  it("uses short tweens, never springs", () => {
+    for (const value of Object.values(transition)) {
+      expect(value.type).toBe("tween");
+      expect(value.ease).toEqual(ease.out);
+    }
+    expect(transition.button.duration).toBeCloseTo(0.15);
+    expect(transition.card.duration).toBeCloseTo(0.2);
+    expect(transition.reveal.duration).toBeCloseTo(0.25);
+  });
+
+  it("matches the CSS motion variables in globals.css", () => {
+    const css = readFileSync(join(process.cwd(), "app/globals.css"), "utf8");
+    expect(css).toMatch(/--duration-button:\s*150ms/);
+    expect(css).toMatch(/--duration-card:\s*200ms/);
+    expect(css).toMatch(/--duration-reveal:\s*250ms/);
+    expect(css).toMatch(/--reveal-distance:\s*16px/);
+    expect(css).toMatch(/--ease-out:\s*cubic-bezier\(0\.22, 1, 0\.36, 1\)/);
   });
 
   it("caps staggers at six steps", () => {
-    expect(staggerDelay(20, 80)).toBeCloseTo(((MAX_STAGGERED_ITEMS - 1) * 80) / 1000);
+    expect(staggerDelay(20, 60)).toBeCloseTo(((MAX_STAGGERED_ITEMS - 1) * 60) / 1000);
   });
 });
 

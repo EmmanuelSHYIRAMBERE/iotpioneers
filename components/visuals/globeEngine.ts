@@ -238,10 +238,10 @@ export interface OrbitBody {
 }
 
 const CYAN = hexToRgb(colors.cyan400);
-const GOLD = hexToRgb(colors.brightGold);
-const PIONEER = hexToRgb(colors.pioneerGold);
-const NAVY = hexToRgb(colors.navy950);
-const NAVY_RAISED = hexToRgb(colors.navy900);
+const GOLD = hexToRgb(colors.gold400);
+const PIONEER = hexToRgb(colors.gold600);
+const NAVY = hexToRgb(colors.neutral950);
+const NAVY_RAISED = hexToRgb(colors.neutral900);
 
 function rgba(rgb: readonly [number, number, number], alpha: number): string {
   return `rgba(${String(rgb[0])}, ${String(rgb[1])}, ${String(rgb[2])}, ${alpha.toFixed(3)})`;

@@ -19,9 +19,9 @@ type LoadState =
   | { status: "error" };
 
 /**
- * Loads the dashboard demo (and, through it, GSAP) only when the section comes within one
- * viewport. Reserves the final height so nothing shifts, and offers a working retry if the
- * chunk fails to load.
+ * Loads the dashboard demo only when the section comes within one viewport. Until then a
+ * skeleton with the same two-column shape holds the space (steps on the left, the dashboard on
+ * the right), and a failed chunk offers a working retry plus the live product link.
  */
 export function DataHubStoryLoader({
   productHref,
@@ -49,12 +49,16 @@ export function DataHubStoryLoader({
   }, [near, attempt]);
 
   const skeleton = (
-    <div className="grid-page">
-      <div className="col-span-full lg:col-span-4">
-        <LoadingSkeleton variant="textBlock" tone="onDark" label="Loading the IoTDataHub demo" />
+    <div className="grid-page gap-y-12">
+      <div className="col-span-4 flex flex-col gap-4 md:col-span-8 lg:col-span-5">
+        {props.steps.map((step) => (
+          <div key={step.id} className="rounded-lg border border-line p-6">
+            <LoadingSkeleton variant="textBlock" label="Loading the IoTDataHub demo" />
+          </div>
+        ))}
       </div>
-      <div className="col-span-full aspect-[9/14] md:aspect-[16/10] lg:col-span-8">
-        <LoadingSkeleton variant="chartPanel" tone="onDark" label="Loading the IoTDataHub demo" />
+      <div className="col-span-4 aspect-[9/14] md:col-span-8 md:aspect-[16/11] lg:col-span-7 lg:col-start-6">
+        <LoadingSkeleton variant="chartPanel" label="Loading the IoTDataHub demo" />
       </div>
     </div>
   );
@@ -66,13 +70,11 @@ export function DataHubStoryLoader({
   } else if (state.status === "error") {
     body = (
       <ErrorState
-        tone="onDark"
         title="The demo couldn't load."
         message="Check your connection and try again, or explore the live product."
         retry={
           <AnimatedButton
             variant="secondary"
-            tone="dark"
             icon={RotateCcw}
             iconPosition="left"
             onClick={() => {
@@ -84,7 +86,7 @@ export function DataHubStoryLoader({
           </AnimatedButton>
         }
         fallback={
-          <AnimatedButton variant="link" tone="dark" href={productHref} external>
+          <AnimatedButton variant="link" href={productHref} external>
             {productLabel}
           </AnimatedButton>
         }
@@ -93,7 +95,7 @@ export function DataHubStoryLoader({
   }
 
   return (
-    <div ref={ref} id="iotdatahub-demo" data-anchor="">
+    <div ref={ref} id="iotdatahub-demo">
       {body}
     </div>
   );

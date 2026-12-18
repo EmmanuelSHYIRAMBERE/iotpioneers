@@ -135,6 +135,31 @@ export const featureSchema = verifiableSchema.extend({
   icon: z.enum(["plug", "activity", "chart", "layers", "bell"]),
 });
 
+export const partnerSchema = verifiableSchema.extend({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  logo: z.object({
+    src: z.string().startsWith("/images/partners/"),
+    alt: visibleString,
+    width: z.number().int().positive(),
+    height: z.number().int().positive(),
+  }),
+  displayHeight: z.number().int().min(16).max(96),
+});
+
+export const processStepSchema = verifiableSchema.extend({
+  id: z.string().min(1),
+  index: z.string().regex(/^\d{2}$/),
+  title: visibleString,
+  text: visibleString,
+});
+
+export const faqItemSchema = verifiableSchema.extend({
+  id: z.string().min(1),
+  question: visibleString,
+  answer: visibleString,
+});
+
 /** Stand-in photographs (content/images.ts). */
 const stockImageSchema = verifiableSchema.extend({
   src: z.string().startsWith("/images/").nullable(),
@@ -195,6 +220,34 @@ export const contentSchemas: Record<string, z.ZodType> = {
     )
     .length(3),
   "social.socialLinks": z.array(socialLinkSchema),
+  "partners.partnersHeading": verifiableSchema.extend({
+    eyebrow: z.string().min(1),
+    title: visibleString,
+  }),
+  "partners.partners": z.array(partnerSchema).max(12),
+  "process.processHeading": verifiableSchema.extend({
+    eyebrow: z.string().min(1),
+    title: visibleString,
+    lead: visibleString,
+  }),
+  "process.processSteps": z.array(processStepSchema).length(3),
+  "faq.faqHeading": verifiableSchema.extend({
+    eyebrow: z.string().min(1),
+    title: visibleString,
+    lead: visibleString,
+  }),
+  "faq.faqItems": z.array(faqItemSchema).min(3).max(10),
+  "newsletter.newsletter": verifiableSchema.extend({
+    title: visibleString,
+    text: visibleString,
+    inputLabel: visibleString,
+    placeholder: z.string().min(1),
+    submitLabel: visibleString,
+    submittingLabel: visibleString,
+    invalidMessage: visibleString,
+    successMessage: visibleString,
+    subject: z.string().min(1),
+  }),
   "site.site": z.object({
     name: verifiableTextSchema,
     legalName: verifiableTextSchema,
@@ -206,6 +259,11 @@ export const contentSchemas: Record<string, z.ZodType> = {
       src: z.string().startsWith("/images/brand/"),
       width: z.number().int().positive(),
       height: z.number().int().positive(),
+      onDark: z.object({
+        src: z.string().startsWith("/images/brand/"),
+        width: z.number().int().positive(),
+        height: z.number().int().positive(),
+      }),
     }),
     flags: verifiableSchema.extend({ imigongoTexture: z.boolean() }),
   }),

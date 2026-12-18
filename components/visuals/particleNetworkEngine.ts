@@ -68,7 +68,7 @@ const CENTRE_GLOW = 48;
 const CENTRE_PULSE = 2400;
 const FAINT_ALPHA = 0.5;
 
-const SLATE = hexToRgb(colors.slate400);
+const SLATE = hexToRgb(colors.neutral400);
 const CYAN = hexToRgb(colors.cyan400);
 
 function rgba(rgb: readonly [number, number, number], alpha: number): string {

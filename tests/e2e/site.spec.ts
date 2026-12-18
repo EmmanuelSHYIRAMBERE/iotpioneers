@@ -31,14 +31,19 @@ test.describe("page", () => {
     const ids = await page
       .locator("main > section[id], main > div > section[id]")
       .evaluateAll((nodes) => nodes.map((n) => n.id));
+    // UI redesign order: hero, about, partners, why, solutions, how we work, the product showcase,
+    // shop, comparison, FAQ, closing CTA.
     expect(ids).toEqual([
       "top",
       "about",
+      "partners",
+      "why",
       "solutions",
+      "process",
       "iotdatahub",
       "shop",
       "paths",
-      "why",
+      "faq",
       "contact",
     ]);
   });
@@ -305,11 +310,14 @@ test.describe("design audit batch 1 follow-ups", () => {
       const order = [
         "#top",
         "#about",
+        "#partners",
+        "#why",
         "#solutions",
+        "#process",
         "#iotdatahub",
         "#shop",
         "#paths",
-        "#why",
+        "#faq",
         "#contact",
         "footer",
       ];
@@ -351,7 +359,7 @@ test.describe("design audit batch 1 follow-ups", () => {
       body: JSON.stringify(gaps, null, 2),
       contentType: "application/json",
     });
-    expect(gaps.length).toBe(8);
+    expect(gaps.length).toBe(11);
     for (const { join, gap } of gaps) expect(gap, join).toBeLessThanOrEqual(210);
     await context.close();
   });
@@ -390,7 +398,7 @@ test.describe("design audit batch 1 follow-ups", () => {
       lines: [...root.querySelectorAll("figure svg path")].filter(
         (p) => (p.getAttribute("d") ?? "").length > 10,
       ).length,
-      alerts: root.querySelectorAll("ul li .text-amber-400").length,
+      alerts: root.querySelectorAll("ul li .text-warning").length,
     }));
     expect(early.lines).toBeGreaterThan(0);
     expect(early.alerts).toBeGreaterThan(0);
@@ -440,7 +448,7 @@ test.describe("completion run", () => {
     await expect(globeHost).toHaveAttribute("data-globe-state", "paused", { timeout: 10_000 });
   });
 
-  test("system reduced motion: the globe keeps turning slowly and the hero is finished", async ({
+  test("system reduced motion: the globe shows its still frame and the hero is finished", async ({
     browser,
   }, testInfo) => {
     const context = await browser.newContext({
@@ -449,10 +457,11 @@ test.describe("completion run", () => {
     });
     const page = await context.newPage();
     await page.goto("/");
-    // Improvement run 2: system reduced motion is the gentle mode (120s turn, arcs only).
+    // UI redesign: all motion stops under reduced motion, so the globe paints one still frame
+    // (Kigali facing, arcs drawn) instead of the earlier slow turn.
     await expect(page.locator("[data-globe-state]").first()).toHaveAttribute(
       "data-globe-state",
-      "running",
+      "static",
       {
         timeout: 20_000,
       },
@@ -572,7 +581,7 @@ test.describe("completion run", () => {
     await expect(
       page.getByRole("group", { name: "IoTDataHub demo dashboard with simulated data" }),
     ).toBeVisible({ timeout: 20_000 });
-    // Let the dashboard entrance (TiltRise) settle.
+    // Let the section reveals settle.
     await page.waitForTimeout(2500);
     const offenders = await page.evaluate(() => {
       const out: string[] = [];
@@ -604,11 +613,14 @@ test.describe("improvement run 2", () => {
       for (const id of [
         "top",
         "about",
+        "partners",
+        "why",
         "solutions",
+        "process",
         "iotdatahub",
         "shop",
         "paths",
-        "why",
+        "faq",
         "contact",
       ]) {
         await page.evaluate((target) => {
@@ -786,5 +798,97 @@ test.describe("improvement run 2", () => {
       "true",
       { timeout: 5000 },
     );
+  });
+});
+
+test.describe("UI redesign", () => {
+  test("the theme follows the system, and the header toggle switches and remembers it", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      colorScheme: "dark",
+      viewport: { width: 1440, height: 900 },
+    });
+    const page = await context.newPage();
+    await page.goto("/");
+    const background = (): Promise<string> =>
+      page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    // No stored choice: the system's dark preference applies, before and without the toggle.
+    expect(await background()).toBe("rgb(10, 16, 32)");
+    const toggle = page.getByRole("banner").getByRole("button", { name: "Dark theme" });
+    await expect(toggle).toHaveAttribute("aria-pressed", "true", { timeout: 20_000 });
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    expect(await background()).toBe("rgb(255, 255, 255)");
+    expect(await page.evaluate(() => localStorage.getItem("iotp-theme"))).toBe("light");
+    // The stored choice is applied by the inline head script, before the page paints.
+    await page.reload();
+    expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe("light");
+    expect(await background()).toBe("rgb(255, 255, 255)");
+    await context.close();
+  });
+
+  test("FAQ: the accordion works with the keyboard", async ({ page }) => {
+    await page.goto("/#faq");
+    const buttons = page.locator("#faq").getByRole("button");
+    const first = buttons.first();
+    await expect(first).toHaveAttribute("aria-expanded", "true");
+    await first.focus();
+    await page.keyboard.press("Enter");
+    await expect(first).toHaveAttribute("aria-expanded", "false");
+    await page.keyboard.press("ArrowDown");
+    const second = buttons.nth(1);
+    await expect(second).toBeFocused();
+    await page.keyboard.press("Space");
+    await expect(second).toHaveAttribute("aria-expanded", "true");
+    const panelId = await second.getAttribute("aria-controls");
+    await expect(page.locator(`#${panelId ?? "missing"}`)).toBeVisible();
+    await page.keyboard.press("End");
+    await expect(buttons.last()).toBeFocused();
+    await page.keyboard.press("Home");
+    await expect(first).toBeFocused();
+  });
+
+  test("the mobile CTA bar appears after the hero and steps aside for the contact section", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    const bar = page.locator("[data-mobile-cta]");
+    await expect(bar).toHaveAttribute("data-visible", "false");
+    await page.evaluate(() => {
+      document.getElementById("about")?.scrollIntoView({ block: "start" });
+    });
+    await expect(bar).toHaveAttribute("data-visible", "true", { timeout: 10_000 });
+    await expect(bar.getByRole("link", { name: "Start a Project" })).toBeVisible();
+    await page.evaluate(() => {
+      document.getElementById("contact")?.scrollIntoView({ block: "start" });
+    });
+    await expect(bar).toHaveAttribute("data-visible", "false", { timeout: 10_000 });
+  });
+
+  test("reduced motion: content waiting for a scroll reveal is never hidden", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ reducedMotion: "reduce" });
+    const page = await context.newPage();
+    await page.goto("/");
+    const hidden = await page
+      .locator("[data-reveal]")
+      .evaluateAll((nodes) => nodes.filter((n) => getComputedStyle(n).opacity !== "1").length);
+    expect(hidden).toBe(0);
+    await context.close();
+  });
+
+  test("without JavaScript every reveal and every FAQ answer is visible", async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    await page.goto("/");
+    const hidden = await page
+      .locator("[data-reveal]")
+      .evaluateAll((nodes) => nodes.filter((n) => getComputedStyle(n).opacity !== "1").length);
+    expect(hidden).toBe(0);
+    await expect(page.locator("#faq [data-accordion-panel]").last()).toBeVisible();
+    await context.close();
   });
 });

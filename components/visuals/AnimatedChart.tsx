@@ -107,7 +107,7 @@ function YAxis({ series, side }: { series: ChartSeries; side: "left" | "right" }
     <div
       aria-hidden="true"
       className={cn(
-        "tabular relative w-11 shrink-0 font-mono text-small text-slate-400",
+        "tabular tabular relative w-11 shrink-0 font-sans text-small text-fg-muted",
         side === "left" ? "pr-1.5 text-right" : "pl-1.5 text-left",
       )}
     >
@@ -159,7 +159,7 @@ export function AnimatedChart({
     const controls = animate(
       group,
       { x: [step, 0] },
-      { duration: s(timing.dataTween), ease: ease.standard },
+      { duration: s(timing.dataTween), ease: ease.out },
     );
     return () => {
       controls.stop();
@@ -215,7 +215,7 @@ export function AnimatedChart({
       {/* Legend: colour, line style and unit, so the series never differ by colour alone. */}
       <ul
         aria-hidden="true"
-        className="mb-2 flex flex-wrap gap-x-4 gap-y-1 font-mono text-small text-slate-400"
+        className="tabular mb-2 flex flex-wrap gap-x-4 gap-y-1 font-sans text-small text-fg-muted"
       >
         {visibleSeries.map((item) => (
           <li key={item.id} className="flex items-center gap-2">
@@ -254,7 +254,7 @@ export function AnimatedChart({
             onPointerLeave={(event) => {
               if (event.pointerType === "mouse") setActive(null);
             }}
-            className="absolute inset-0 cursor-crosshair touch-pan-y rounded-button"
+            className="absolute inset-0 cursor-crosshair touch-pan-y rounded-sm"
           >
             <svg
               viewBox={`0 0 ${String(VIEW_W)} ${String(VIEW_H)}`}
@@ -269,7 +269,7 @@ export function AnimatedChart({
                   x2={VIEW_W}
                   y1={VIEW_H * fraction}
                   y2={VIEW_H * fraction}
-                  className="stroke-slate-400/10"
+                  className="stroke-neutral-400/10"
                   strokeWidth="1"
                   vectorEffect="non-scaling-stroke"
                 />
@@ -280,7 +280,7 @@ export function AnimatedChart({
                     key={item.id}
                     initial={false}
                     animate={{ opacity: item.visible ? 1 : 0 }}
-                    transition={{ duration: s(timing.solutionBar), ease: ease.standard }}
+                    transition={{ duration: s(timing.solutionBar), ease: ease.out }}
                   >
                     <motion.path
                       key={rangeKey}
@@ -300,7 +300,7 @@ export function AnimatedChart({
                           })}
                       transition={{
                         duration: instant ? 0 : s(timing.chartDraw),
-                        ease: ease.outExpo,
+                        ease: ease.out,
                       }}
                     />
                     {drawn && !instant ? (
@@ -316,7 +316,7 @@ export function AnimatedChart({
                         initial={{ pathLength: 0, opacity: 0.45 }}
                         animate={{ pathLength: 1, opacity: [0.45, 0.45, 0] }}
                         transition={{
-                          pathLength: { duration: s(timing.chartDraw), ease: ease.outExpo },
+                          pathLength: { duration: s(timing.chartDraw), ease: ease.out },
                           opacity: {
                             duration: s(timing.chartDraw + timing.dataTween),
                             times: [0, 0.7, 1],
@@ -333,7 +333,7 @@ export function AnimatedChart({
                   x2={(leftPercent / 100) * VIEW_W}
                   y1="0"
                   y2={VIEW_H}
-                  className="stroke-slate-400/40"
+                  className="stroke-neutral-400/40"
                   strokeWidth="1"
                   vectorEffect="non-scaling-stroke"
                 />
@@ -349,7 +349,7 @@ export function AnimatedChart({
                     <span
                       key={item.id}
                       aria-hidden="true"
-                      className="pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-navy-900"
+                      className="pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-neutral-900"
                       style={{
                         left: `${String(leftPercent)}%`,
                         top: `${String(top)}%`,
@@ -364,12 +364,12 @@ export function AnimatedChart({
               <div
                 aria-hidden="true"
                 className={cn(
-                  "pointer-events-none absolute top-2 z-10 rounded-button border border-line-dark bg-navy-950/95 px-3 py-2 font-mono text-small whitespace-nowrap text-cloud-50",
+                  "tabular pointer-events-none absolute top-2 z-10 rounded-sm border border-line bg-canvas/95 px-3 py-2 font-sans text-small whitespace-nowrap text-fg",
                   leftPercent > 60 ? "-translate-x-[calc(100%+12px)]" : "translate-x-3",
                 )}
                 style={{ left: `${String(leftPercent)}%` }}
               >
-                <p className="text-slate-400">{formatClock(activeReading.timestamp)}</p>
+                <p className="text-fg-muted">{formatClock(activeReading.timestamp)}</p>
                 {visibleSeries.map((item) => {
                   const reading = item.readings[active];
                   return reading ? (
@@ -391,7 +391,7 @@ export function AnimatedChart({
       <div
         aria-hidden="true"
         className={cn(
-          "mt-2 flex justify-between font-mono text-small text-slate-400",
+          "tabular mt-2 flex justify-between font-sans text-small text-fg-muted",
           axisLeft && "pl-11",
           axisRight && "pr-11",
         )}

@@ -3,80 +3,83 @@ import { DataHubStoryLoader } from "@/components/dashboard/DataHubStoryLoader";
 import { AnimatedButton } from "@/components/ui/AnimatedButton";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { TiltRise } from "@/components/ui/TiltRise";
 import { VerifyMarker } from "@/components/ui/VerifyMarker";
-import { AnimatedBackground } from "@/components/visuals/AnimatedBackground";
 
-/** Section 06: "Show me proof." IoTDataHub presented as a product launch with a simulated demo. */
+/**
+ * "Show me proof": IoTDataHub on a dark product stage. The stage is a `.theme-dark` region, navy in
+ * both themes (the dashboard is a dark product), framed with a 1px border and a 16px radius; on
+ * the dark theme it reads as a raised panel. Its own 64 to 96px padding stands in for the section
+ * rhythm, so the section itself has none.
+ *
+ * Inside: the heading, ownership line, lead, protocol tag and CTA on the left; the scroll-driven
+ * story below (steps beside a pinned dashboard). Nothing above #iotdatahub-demo may carry a
+ * transform, or the pinned dashboard would lose the viewport as its reference.
+ */
 export function DataHubShowcase() {
   return (
-    <section
-      id="iotdatahub"
-      aria-labelledby="iotdatahub-title"
-      className="surface-light section-pad relative isolate [overflow-x:clip] border-t border-slate-200 bg-white text-navy-950"
-    >
-      <AnimatedBackground variant="dotGrid" className="-z-10" />
-      <AnimatedBackground variant="dataHubGlow" className="-z-10" />
-
+    <section id="iotdatahub" aria-labelledby="iotdatahub-title">
       <div className="container-page">
-        {/* One left column: title, ownership line under it, lead, protocol tag and CTAs together
-            (audit issue 17). */}
-        <Reveal from="left" className="max-w-3xl">
-          <SectionHeading
-            id="iotdatahub-title"
-            eyebrow={dataHub.eyebrow}
-            title={dataHub.title}
-            tone="onLight"
-            lead={
-              <>
-                <VerifyMarker verified={dataHub.ownership.verified}>
-                  <p className="text-small text-slate-600">{dataHub.ownership.text}</p>
-                </VerifyMarker>
-                <VerifyMarker verified={dataHub.lead.verified} className="mt-4">
-                  <p className="text-slate-600">{dataHub.lead.text}</p>
-                </VerifyMarker>
-              </>
-            }
-          />
-          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+        <div className="theme-dark rounded-lg border border-line bg-surface px-6 py-16 shadow-lg md:px-12 lg:px-16 lg:py-24">
+          <div className="grid-page items-end gap-y-8">
+            <Reveal className="col-span-4 md:col-span-8 lg:col-span-7">
+              <SectionHeading
+                id="iotdatahub-title"
+                eyebrow={dataHub.eyebrow}
+                title={dataHub.title}
+                lead={
+                  <>
+                    <VerifyMarker verified={dataHub.ownership.verified}>
+                      <p className="text-small text-fg-muted">{dataHub.ownership.text}</p>
+                    </VerifyMarker>
+                    <VerifyMarker verified={dataHub.lead.verified} className="mt-4">
+                      <p className="text-fg-muted">{dataHub.lead.text}</p>
+                    </VerifyMarker>
+                  </>
+                }
+              />
+            </Reveal>
+            <Reveal
+              index={1}
+              className="col-span-4 flex flex-wrap items-center gap-4 md:col-span-8 lg:col-span-4 lg:col-start-9 lg:justify-end"
+            >
+              <VerifyMarker verified={dataHub.protocols.verified}>
+                <ul aria-label="Supported protocols" className="flex flex-wrap gap-2">
+                  {dataHub.protocols.items.map((protocol) => (
+                    <li
+                      key={protocol}
+                      className="tabular inline-flex min-h-8 items-center rounded-full border border-line-strong px-4 text-small text-fg"
+                    >
+                      {protocol}
+                    </li>
+                  ))}
+                </ul>
+              </VerifyMarker>
+              <AnimatedButton href={dataHub.cta.href} external size="lg">
+                {dataHub.cta.label}
+              </AnimatedButton>
+            </Reveal>
+          </div>
+
+          <div className="mt-16">
+            <DataHubStoryLoader
+              steps={dataHub.steps}
+              labels={{
+                sidebar: dataHub.sidebarTerms.items,
+                address: new URL(dataHub.cta.href).hostname.replace(/^www\./, ""),
+                caption: dataHub.demoCaption,
+              }}
+              productHref={dataHub.cta.href}
+              productLabel={dataHub.cta.label}
+            />
+          </div>
+
+          {/* The story is long: the product link waits at its end too. */}
+          <div className="mt-12 border-t border-line pt-12">
             <AnimatedButton href={dataHub.cta.href} external size="lg">
               {dataHub.cta.label}
             </AnimatedButton>
-            <VerifyMarker verified={dataHub.protocols.verified}>
-              <ul aria-label="Supported protocols" className="flex flex-wrap gap-2">
-                {dataHub.protocols.items.map((protocol) => (
-                  <li
-                    key={protocol}
-                    className="rounded-tag border border-slate-200 px-2.5 py-1 font-mono text-small text-navy-950"
-                  >
-                    {protocol}
-                  </li>
-                ))}
-              </ul>
-            </VerifyMarker>
           </div>
-        </Reveal>
-      </div>
-
-      <div className="container-wide mt-12 md:mt-16">
-        <TiltRise>
-          <DataHubStoryLoader
-            steps={dataHub.steps}
-            labels={{
-              sidebar: dataHub.sidebarTerms.items,
-              address: new URL(dataHub.cta.href).hostname.replace(/^www\./, ""),
-              caption: dataHub.demoCaption,
-            }}
-            productHref={dataHub.cta.href}
-            productLabel={dataHub.cta.label}
-          />
-        </TiltRise>
-      </div>
-
-      <div className="container-page mt-16 md:mt-20">
-        <AnimatedButton href={dataHub.cta.href} external size="lg">
-          {dataHub.cta.label}
-        </AnimatedButton>
+        </div>
       </div>
     </section>
   );

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { Check, Copy } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { ease, runDistance, runTiming, s, timing } from "@/lib/motion";
+import { ease, distance, timing, s } from "@/lib/motion";
 import { ICON_STROKE } from "@/lib/tokens";
 
 export interface CopyToClipboardProps {
@@ -49,21 +49,21 @@ export function CopyToClipboard({ value, label, className }: CopyToClipboardProp
           void copy();
         }}
         aria-label={`Copy ${label}`}
-        className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-button px-2 text-slate-400 transition-colors duration-200 hover:bg-navy-800 hover:text-cloud-50"
+        className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full px-2 text-fg-muted transition-colors duration-150 ease-out hover:bg-subtle hover:text-fg active:bg-subtle"
       >
         {status === "copied" ? (
           // Check pops in over 200ms (MotionConfig turns it off with reduced motion).
           <motion.span
-            initial={{ scale: runDistance.copyPopFrom }}
+            initial={{ scale: distance.copyPopFrom }}
             animate={{ scale: 1 }}
-            transition={{ duration: s(runTiming.copyPop), ease: ease.outExpo }}
+            transition={{ duration: s(timing.copyPop), ease: ease.out }}
             className="inline-flex"
           >
             <Check
               aria-hidden="true"
               size={16}
               strokeWidth={ICON_STROKE}
-              className="text-green-400"
+              className="text-success"
             />
           </motion.span>
         ) : (
@@ -71,7 +71,7 @@ export function CopyToClipboard({ value, label, className }: CopyToClipboardProp
         )}
         <span
           aria-hidden="true"
-          className={cn("font-mono text-small", status === "idle" && "sr-only")}
+          className={cn("tabular font-sans text-small", status === "idle" && "sr-only")}
         >
           {status === "copied" ? "Copied" : status === "failed" ? "Copy failed" : ""}
         </span>

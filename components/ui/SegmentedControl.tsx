@@ -3,7 +3,7 @@
 import { useRef, type KeyboardEvent } from "react";
 import { motion } from "motion/react";
 import { cn } from "@/lib/cn";
-import { spring } from "@/lib/motion";
+import { transition } from "@/lib/motion";
 
 export interface SegmentedOption<T extends string> {
   value: T;
@@ -60,10 +60,7 @@ export function SegmentedControl<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className={cn(
-        "inline-flex rounded-button border border-line-dark bg-navy-950/60 p-0.5",
-        className,
-      )}
+      className={cn("inline-flex rounded-full border border-line bg-canvas p-0.5", className)}
     >
       {options.map((option, index) => {
         const selected = option.value === value;
@@ -82,15 +79,15 @@ export function SegmentedControl<T extends string>({
             }}
             onKeyDown={onKeyDown}
             className={cn(
-              "relative min-h-9 rounded-[6px] px-2.5 font-mono text-small transition-colors duration-200 sm:px-3",
-              selected ? "text-cloud-50" : "text-slate-400 hover:text-cloud-50",
+              "tabular relative min-h-9 rounded-full px-2 text-small transition-colors duration-150 ease-out sm:px-4 pointer-coarse:min-h-11",
+              selected ? "text-fg" : "text-fg-muted hover:text-fg",
             )}
           >
             {selected ? (
               <motion.span
                 layoutId={layoutId}
-                className="absolute inset-0 rounded-[6px] bg-navy-800"
-                transition={spring.snappy}
+                className="absolute inset-0 rounded-full bg-subtle"
+                transition={transition.card}
               />
             ) : null}
             <span className="relative">{option.label}</span>

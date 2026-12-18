@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowUpRight, Mail, Phone } from "lucide-react";
 import type { NavItem, ProductEntry } from "@/content/types";
 import { AnimatedButton } from "@/components/ui/AnimatedButton";
-import { ease, runDistance, s, timing } from "@/lib/motion";
+import { ease, distance, s, timing } from "@/lib/motion";
 import { ICON_STROKE } from "@/lib/tokens";
 
 export interface MobileNavigationProps {
@@ -24,8 +24,9 @@ export interface MobileNavigationProps {
 const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /**
- * Full screen menu dialog: focus trap (dialog plus the menu button), Escape closes, body scroll
- * locked, focus returns to the menu button. Panel slides down over 420ms; links stagger in.
+ * Full screen menu dialog under the 64px header: focus trap (dialog plus the menu button), Escape
+ * closes, body scroll locked, focus returns to the menu button. The panel slides down over 250ms
+ * (200ms out) and the links fade in 40ms apart; under reduced motion only the fade remains.
  */
 export function MobileNavigation({
   open,
@@ -84,13 +85,13 @@ export function MobileNavigation({
   }, [open, onClose, triggerRef]);
 
   const item = (index: number) => ({
-    initial: { opacity: 0, x: runDistance.enter },
+    initial: { opacity: 0, x: distance.enter },
     animate: {
       opacity: 1,
       x: 0,
       transition: {
         duration: s(timing.menuLinkIn),
-        ease: ease.outExpo,
+        ease: ease.out,
         delay: s(timing.menuStagger * (index + 2)),
       },
     },
@@ -106,41 +107,41 @@ export function MobileNavigation({
           aria-modal="true"
           aria-label="Site menu"
           initial={{ y: "-100%" }}
-          animate={{ y: 0, transition: { duration: s(timing.menuOpen), ease: ease.outExpo } }}
-          exit={{ y: "-100%", transition: { duration: s(timing.menuClose), ease: ease.in } }}
-          className="surface-light fixed inset-0 z-40 flex flex-col overflow-y-auto bg-white px-5 pt-24 pb-8 sm:px-6 md:px-10"
+          animate={{ y: 0, transition: { duration: s(timing.menuOpen), ease: ease.out } }}
+          exit={{ y: "-100%", transition: { duration: s(timing.menuClose), ease: ease.out } }}
+          className="fixed inset-0 z-40 flex flex-col overflow-y-auto bg-canvas px-[var(--page-pad)] pt-24 pb-8"
         >
           <nav aria-label="Mobile">
             <ul className="flex flex-col">
               {links.map((link, index) => (
-                <motion.li key={link.href} {...item(index)} className="border-b border-slate-200">
+                <motion.li key={link.href} {...item(index)} className="border-b border-line">
                   <a
                     href={link.href}
                     onClick={() => {
                       onClose(false);
                     }}
-                    className="block py-4 font-display text-menu font-semibold text-navy-950"
+                    className="flex min-h-16 items-center font-display text-h3 text-fg transition-colors duration-150 ease-out hover:text-accent-text"
                   >
                     {link.label}
                   </a>
                 </motion.li>
               ))}
             </ul>
-            <motion.ul {...item(links.length)} className="mt-6 grid gap-3 sm:grid-cols-2">
+            <motion.ul {...item(links.length)} className="mt-6 grid gap-4 sm:grid-cols-2">
               {products.map((product) => (
                 <li
                   key={product.id}
-                  className="flex items-stretch rounded-card border border-slate-200"
+                  className="flex items-stretch rounded-md border border-line bg-surface"
                 >
                   <a
                     href={product.sectionHref}
                     onClick={() => {
                       onClose(false);
                     }}
-                    className="min-w-0 flex-1 p-4"
+                    className="min-w-0 flex-1 rounded-md p-4"
                   >
-                    <span className="block font-display text-h4 text-navy-950">{product.name}</span>
-                    <span className="mt-1 block text-small text-slate-600">
+                    <span className="block font-display text-h4 text-fg">{product.name}</span>
+                    <span className="mt-1 block text-small text-fg-muted">
                       {product.description}
                     </span>
                   </a>
@@ -149,7 +150,7 @@ export function MobileNavigation({
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`Open the ${product.name} website (opens in a new tab)`}
-                    className="flex w-12 shrink-0 items-center justify-center border-l border-slate-200 text-slate-600"
+                    className="flex w-12 shrink-0 items-center justify-center rounded-r-md border-l border-line text-fg-muted transition-colors duration-150 ease-out hover:text-fg"
                   >
                     <ArrowUpRight aria-hidden="true" size={20} strokeWidth={ICON_STROKE} />
                   </a>
@@ -157,7 +158,7 @@ export function MobileNavigation({
               ))}
             </motion.ul>
           </nav>
-          <motion.div {...item(links.length + 1)} className="mt-auto flex flex-col gap-4 pt-10">
+          <motion.div {...item(links.length + 1)} className="mt-auto flex flex-col gap-4 pt-12">
             <AnimatedButton
               href={cta.href}
               size="lg"
@@ -168,17 +169,17 @@ export function MobileNavigation({
             >
               {cta.label}
             </AnimatedButton>
-            <div className="flex flex-col gap-1 font-mono text-small">
+            <div className="tabular flex flex-col font-sans text-small">
               <a
                 href={`mailto:${email}`}
-                className="inline-flex min-h-11 items-center gap-2 text-bright-gold"
+                className="inline-flex min-h-11 items-center gap-2 text-accent-text"
               >
                 <Mail aria-hidden="true" size={16} strokeWidth={ICON_STROKE} />
                 {email}
               </a>
               <a
                 href={`tel:${phone}`}
-                className="inline-flex min-h-11 items-center gap-2 text-bright-gold"
+                className="inline-flex min-h-11 items-center gap-2 text-accent-text"
               >
                 <Phone aria-hidden="true" size={16} strokeWidth={ICON_STROKE} />
                 {phoneDisplay}

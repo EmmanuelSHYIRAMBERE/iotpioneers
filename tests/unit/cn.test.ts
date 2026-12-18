@@ -15,23 +15,23 @@ function themeNames(namespace: string): string[] {
 
 describe("cn and the custom theme (audit issue 3)", () => {
   it.each(customTheme.text)("keeps font size text-%s when a colour class follows", (size) => {
-    expect(cn(`font-display text-${size}`, "text-cloud-50").split(" ")).toEqual(
-      expect.arrayContaining([`text-${size}`, "text-cloud-50"]),
+    expect(cn(`font-display text-${size}`, "text-fg").split(" ")).toEqual(
+      expect.arrayContaining([`text-${size}`, "text-fg"]),
     );
   });
 
   it("still lets a later font size override an earlier one", () => {
-    expect(cn("text-h3 text-cloud-50", "text-h4")).toBe("text-cloud-50 text-h4");
+    expect(cn("text-h3 text-fg", "text-h4")).toBe("text-fg text-h4");
   });
 
-  it("keeps custom shadows next to a shadow colour, and merges two custom shadows", () => {
-    expect(cn("shadow-rest", "shadow-navy-950")).toBe("shadow-rest shadow-navy-950");
-    expect(cn("shadow-rest", "shadow-hover")).toBe("shadow-hover");
+  it("keeps a theme shadow next to a shadow colour, and merges two theme shadows", () => {
+    expect(cn("shadow-sm", "shadow-neutral-950")).toBe("shadow-sm shadow-neutral-950");
+    expect(cn("shadow-sm", "shadow-lg")).toBe("shadow-lg");
   });
 
   it("merges custom radius, easing, animation and container values", () => {
-    expect(cn("rounded-card", "rounded-full")).toBe("rounded-full");
-    expect(cn("ease-in", "ease-out-expo")).toBe("ease-out-expo");
+    expect(cn("rounded-md", "rounded-full")).toBe("rounded-full");
+    expect(cn("ease-in-out-sine", "ease-out")).toBe("ease-out");
     expect(cn("animate-bob", "animate-none")).toBe("animate-none");
     expect(cn("max-w-lead", "max-w-full")).toBe("max-w-full");
   });

@@ -81,8 +81,8 @@ export function ProductsDropdown({ label, products, active }: ProductsDropdownPr
           }
         }}
         className={cn(
-          "inline-flex min-h-11 items-center gap-1 text-[0.9375rem] font-medium transition-colors duration-200",
-          active || open ? "text-navy-950" : "text-navy-950/70 hover:text-navy-950",
+          "inline-flex min-h-11 items-center gap-1 rounded-full px-4 text-small font-medium transition-colors duration-150 ease-out",
+          active || open ? "bg-subtle text-fg" : "text-fg-muted hover:bg-subtle hover:text-fg",
         )}
       >
         {label}
@@ -90,7 +90,7 @@ export function ProductsDropdown({ label, products, active }: ProductsDropdownPr
           aria-hidden="true"
           size={16}
           strokeWidth={ICON_STROKE}
-          className={cn("transition-transform duration-200", open && "rotate-180")}
+          className={cn("transition-transform duration-150 ease-out", open && "rotate-180")}
         />
       </button>
 
@@ -105,10 +105,10 @@ export function ProductsDropdown({ label, products, active }: ProductsDropdownPr
               opacity: 0,
               x: "-50%",
               y: -distance.small,
-              transition: { duration: s(timing.illustrationOut), ease: ease.in },
+              transition: { duration: s(timing.illustrationOut), ease: ease.out },
             }}
-            transition={{ duration: s(timing.solutionPanel), ease: ease.outExpo }}
-            className="absolute top-full left-1/2 mt-3 w-[320px] rounded-card border border-slate-200 bg-white p-2 shadow-hover"
+            transition={{ duration: s(timing.solutionPanel), ease: ease.out }}
+            className="absolute top-full left-1/2 mt-2 w-[320px] rounded-lg border border-line bg-raised p-2 shadow-lg"
           >
             <ul className="flex flex-col gap-1">
               {products.map((product) => {
@@ -116,26 +116,26 @@ export function ProductsDropdown({ label, products, active }: ProductsDropdownPr
                 return (
                   <li
                     key={product.id}
-                    className="flex items-stretch gap-1 rounded-button transition-colors duration-200 hover:bg-slate-50"
+                    className="flex items-stretch gap-1 rounded-md transition-colors duration-150 ease-out hover:bg-subtle"
                   >
                     <a
                       href={product.sectionHref}
                       onClick={() => {
                         setOpen(false);
                       }}
-                      className="flex min-w-0 flex-1 items-start gap-3 rounded-button p-3"
+                      className="flex min-w-0 flex-1 items-start gap-4 rounded-md p-4"
                     >
                       <Icon
                         aria-hidden="true"
                         size={24}
                         strokeWidth={ICON_STROKE}
-                        className="shrink-0 text-bright-gold"
+                        className="shrink-0 text-accent-text"
                       />
                       <span className="min-w-0">
-                        <span className="block font-display text-[0.9375rem] font-semibold text-navy-950">
+                        <span className="block font-display text-body font-semibold text-fg">
                           {product.name}
                         </span>
-                        <span className="block text-small text-slate-600">
+                        <span className="block text-small text-fg-muted">
                           {product.description}
                         </span>
                       </span>
@@ -145,7 +145,7 @@ export function ProductsDropdown({ label, products, active }: ProductsDropdownPr
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={`Open the ${product.name} website (opens in a new tab)`}
-                      className="flex w-11 shrink-0 items-center justify-center rounded-button text-slate-600 transition-colors duration-200 hover:bg-slate-100 hover:text-navy-950"
+                      className="flex w-11 shrink-0 items-center justify-center rounded-md text-fg-muted transition-colors duration-150 ease-out hover:bg-subtle hover:text-fg"
                     >
                       <ArrowUpRight aria-hidden="true" size={18} strokeWidth={ICON_STROKE} />
                     </a>

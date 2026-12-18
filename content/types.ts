@@ -27,8 +27,19 @@ export interface NavItem {
   external: boolean;
 }
 
+/** Page sections, in page order (app/page.tsx). */
 export type SectionId =
-  "top" | "about" | "solutions" | "iotdatahub" | "shop" | "paths" | "why" | "contact";
+  | "top"
+  | "about"
+  | "partners"
+  | "why"
+  | "solutions"
+  | "process"
+  | "iotdatahub"
+  | "shop"
+  | "paths"
+  | "faq"
+  | "contact";
 
 export interface ProductEntry extends Verifiable {
   id: "iotdatahub" | "shop";
@@ -188,6 +199,34 @@ export interface StockImage extends Verifiable {
   sourceUrl: string | null;
   /** Shop category images: render the visible "Illustrative image" label. */
   illustrative: boolean;
+}
+
+/* -------------------------------------------------------------------------------------------
+ * UI redesign types.
+ * ----------------------------------------------------------------------------------------- */
+
+/** An organisation in the partner logo band. Only owner-supplied logos; never invented. */
+export interface Partner extends Verifiable {
+  id: string;
+  name: string;
+  logo: ProductImage;
+  /** Rendered height in px, set per logo so marks of different shapes look the same size. */
+  displayHeight: number;
+}
+
+/** One step of "How we work". */
+export interface ProcessStep extends Verifiable {
+  id: string;
+  index: string;
+  title: string;
+  text: string;
+}
+
+/** One FAQ entry. Answers restate facts that are already on the page. */
+export interface FaqItem extends Verifiable {
+  id: string;
+  question: string;
+  answer: string;
 }
 
 export interface PathNeed {

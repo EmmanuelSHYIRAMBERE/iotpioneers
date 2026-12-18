@@ -7,7 +7,7 @@ import { mediaQueries, useMediaQuery } from "@/hooks/useMediaQuery";
 import { usePageVisibility } from "@/hooks/usePageVisibility";
 import { useManualReducedMotion } from "@/hooks/useReducedMotionPreference";
 import { cn } from "@/lib/cn";
-import { duration, globe, timing } from "@/lib/motion";
+import { globe, timing } from "@/lib/motion";
 import { ICON_STROKE } from "@/lib/tokens";
 import { StaticGlobe } from "./StaticNetwork";
 import {
@@ -36,12 +36,12 @@ const DRAG_DOMINANCE = 1.5;
 type GlobeState = "loading" | "running" | "paused" | "static";
 
 /**
- * Motion modes (improvement run 2):
+ * Motion modes (UI redesign: all motion off under reduced motion):
  * - "full": 40s turn, orbits, packets, edge connections, pointer tilt and touch drag.
- * - "gentle" (system reduced motion): 120s turn with arcs drawn; no orbits, packets or edges.
- * - "frozen" (footer "Reduce motion" switch): the static frame. This is the pause control.
+ * - "frozen" (system reduced motion, or the stored reduce motion choice): the static frame,
+ *   Kigali facing, arcs drawn, nothing moving. The hero's pause button holds the current frame.
  */
-type GlobeMode = "full" | "gentle" | "frozen";
+type GlobeMode = "full" | "frozen";
 
 const REDUCED_QUERY = "(prefers-reduced-motion: reduce)";
 
@@ -58,9 +58,10 @@ function markState(wrapper: HTMLElement | null, value: GlobeState): void {
 /**
  * The hero's connected globe (connected-globe-hero skill): Canvas 2D dotted Earth with Kigali as
  * the origin of every arc. Decorative and hidden from assistive technology. It turns continuously
- * and only pauses off screen or in a hidden tab, resuming from the same angle. See `GlobeMode` for
- * the reduced motion behaviour. `data-globe-state` reports "loading", "running", "paused" or
- * "static"; `data-globe-angle` (radians) and `data-globe-edges` support tests.
+ * and pauses off screen, in a hidden tab or from the hero's pause button, resuming from the same
+ * angle. See `GlobeMode` for the reduced motion behaviour. `data-globe-state` reports "loading",
+ * "running", "paused" or "static"; `data-globe-angle` (radians) and `data-globe-edges` support
+ * tests.
  */
 export default function ConnectedGlobe({
   compact,
@@ -90,7 +91,7 @@ export default function ConnectedGlobe({
   const pageVisible = usePageVisibility();
   const manual = useManualReducedMotion();
   const systemReduced = useMediaQuery(REDUCED_QUERY);
-  const mode: GlobeMode = manual ? "frozen" : systemReduced ? "gentle" : "full";
+  const mode: GlobeMode = manual || systemReduced ? "frozen" : "full";
   const reduced = mode !== "full";
   const finePointer = useMediaQuery(mediaQueries.finePointer);
 
@@ -159,7 +160,7 @@ export default function ConnectedGlobe({
     };
   }, [compact]);
 
-  // Run while in view and the tab is visible. Only the footer switch ("frozen") stops it.
+  // Run while in view and the tab is visible. Reduced motion ("frozen") paints the static frame.
   useEffect(() => {
     modeRef.current = mode;
     const wrapper = wrapperRef.current;
@@ -195,7 +196,6 @@ export default function ConnectedGlobe({
       return;
     }
 
-    const full = mode === "full";
     const lowPower =
       compact || (typeof navigator !== "undefined" && (navigator.hardwareConcurrency || 8) <= 4);
     // Adaptive frame rate: start at 60fps (30 on phones and 4 or fewer cores) and drop to 30 for
@@ -218,7 +218,7 @@ export default function ConnectedGlobe({
       const dt = Math.min(delta, 50);
       const s = stateRef.current;
       s.elapsed += dt;
-      s.angle += (dt / (full ? globe.turnMs : globe.turnReducedMs)) * Math.PI * 2;
+      s.angle += (dt / globe.turnMs) * Math.PI * 2;
       // Touch inertia decays over about dragDecayMs.
       if (Math.abs(s.velocity) > 1e-5) {
         s.dragSpin += s.velocity * dt;
@@ -227,7 +227,7 @@ export default function ConnectedGlobe({
       s.tiltOffset += (s.targetTilt - s.tiltOffset) * globe.pointerSmoothing;
       s.yawOffset += (s.targetYaw - s.yawOffset) * globe.pointerSmoothing;
       const t0 = performance.now();
-      draw({ animated: full, orbits: full, edges: full });
+      draw({ animated: true, orbits: true, edges: true });
       const cost = performance.now() - t0;
       stats.frames += 1;
       stats.total += cost;
@@ -334,7 +334,7 @@ export default function ConnectedGlobe({
         ref={staticRef}
         className="absolute inset-0 transition-opacity ease-out"
         style={{
-          transitionDuration: `${String(reduced ? timing.reducedFade : duration.cinematic)}ms`,
+          transitionDuration: `${String(reduced ? timing.reducedFade : timing.canvasFade)}ms`,
         }}
       >
         <StaticGlobe compact={compact} />
@@ -346,7 +346,7 @@ export default function ConnectedGlobe({
               ref={(node) => {
                 iconRefs.current[index] = node;
               }}
-              className="pointer-events-none absolute top-0 left-0 flex size-9 items-center justify-center rounded-full border border-line-dark-strong bg-navy-900 text-bright-gold opacity-0"
+              className="pointer-events-none absolute top-0 left-0 flex size-9 items-center justify-center rounded-full border border-line-strong bg-raised text-accent-text opacity-0"
             >
               <Icon size={18} strokeWidth={ICON_STROKE} />
             </span>
@@ -356,7 +356,7 @@ export default function ConnectedGlobe({
         ref={canvasRef}
         className="relative z-[1] h-full w-full opacity-0 transition-opacity ease-out"
         style={{
-          transitionDuration: `${String(reduced ? timing.reducedFade : duration.cinematic)}ms`,
+          transitionDuration: `${String(reduced ? timing.reducedFade : timing.canvasFade)}ms`,
         }}
       />
     </div>

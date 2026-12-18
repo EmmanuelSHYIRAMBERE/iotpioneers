@@ -5,11 +5,16 @@
 import * as about from "@/content/about";
 import * as contact from "@/content/contact";
 import * as dataHub from "@/content/dataHub";
+import * as faq from "@/content/faq";
 import * as hero from "@/content/hero";
 import * as images from "@/content/images";
 import * as navigation from "@/content/navigation";
+import * as newsletter from "@/content/newsletter";
+import * as partners from "@/content/partners";
 import * as pathTable from "@/content/pathTable";
 import * as principles from "@/content/principles";
+// Aliased so the module never shadows the global `process`.
+import * as processContent from "@/content/process";
 import * as shopHighlights from "@/content/shopHighlights";
 import * as site from "@/content/site";
 import * as social from "@/content/social";
@@ -21,11 +26,15 @@ export const contentModules: Record<string, Record<string, unknown>> = {
   hero,
   images,
   about,
+  partners,
+  principles,
   solutions,
+  process: processContent,
   dataHub,
   shopHighlights,
-  principles,
   pathTable,
+  faq,
   contact,
+  newsletter,
   social,
 };

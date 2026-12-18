@@ -17,19 +17,11 @@ import { AnimatedButton } from "@/components/ui/AnimatedButton";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { LoadingSkeleton } from "@/components/ui/LoadingSkeleton";
+import { Reveal } from "@/components/ui/Reveal";
 import { mediaQueries, useMediaQuery } from "@/hooks/useMediaQuery";
 import { assertNever } from "@/lib/assertNever";
 import { cn } from "@/lib/cn";
-import { useReducedMotionPreference } from "@/hooks/useReducedMotionPreference";
-import {
-  ease,
-  runDistance,
-  runStagger,
-  s,
-  staggerDelay,
-  timing,
-  viewportAmount,
-} from "@/lib/motion";
+import { ease, s, timing } from "@/lib/motion";
 import { ICON_STROKE } from "@/lib/tokens";
 import { isPreviewMode } from "@/lib/verification";
 import { CategoryTabs } from "./CategoryTabs";
@@ -99,7 +91,6 @@ export function ProductGallery({ categories, products, labels, shopHref }: Produ
   const progressRef = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ start: true, end: false });
   const finePointer = useMediaQuery(mediaQueries.finePointer);
-  const reduced = useReducedMotionPreference();
   const drag = useRef({ active: false, moved: false, startX: 0, startScroll: 0 });
   const [dragging, setDragging] = useState(false);
 
@@ -200,7 +191,7 @@ export function ProductGallery({ categories, products, labels, shopHref }: Produ
           <EmptyState
             message={labels.emptyMessage}
             action={
-              <AnimatedButton variant="link" tone="light" href={shopHref} external>
+              <AnimatedButton variant="link" href={shopHref} external>
                 {labels.emptyAction}
               </AnimatedButton>
             }
@@ -216,7 +207,6 @@ export function ProductGallery({ categories, products, labels, shopHref }: Produ
             retry={
               <AnimatedButton
                 variant="secondary"
-                tone="light"
                 icon={RotateCcw}
                 iconPosition="left"
                 onClick={retry}
@@ -225,7 +215,7 @@ export function ProductGallery({ categories, products, labels, shopHref }: Produ
               </AnimatedButton>
             }
             fallback={
-              <AnimatedButton variant="link" tone="light" href={shopHref} external>
+              <AnimatedButton variant="link" href={shopHref} external>
                 {labels.errorFallback}
               </AnimatedButton>
             }
@@ -249,7 +239,8 @@ export function ProductGallery({ categories, products, labels, shopHref }: Produ
             }
           }}
           className={cn(
-            "no-scrollbar flex gap-6 overflow-x-auto overscroll-x-contain pt-2 pb-6",
+            // pt and pb leave room for the 4px hover lift and the card shadow inside the scroller.
+            "no-scrollbar flex gap-6 overflow-x-auto overscroll-x-contain pt-2 pb-12",
             "[scroll-padding-inline-start:max(var(--page-pad),calc((100%-var(--container-page))/2))] [padding-inline-start:max(var(--page-pad),calc((100%-var(--container-page))/2))]",
             "pr-[var(--page-pad)]",
             dragging ? "cursor-grabbing snap-none select-none" : "snap-x snap-mandatory",
@@ -257,18 +248,12 @@ export function ProductGallery({ categories, products, labels, shopHref }: Produ
           )}
         >
           {state.data.map((product, index) => (
-            <motion.li
+            // Cards fade up with a 60ms stagger, once each (no autoplay).
+            <Reveal
+              as="li"
               key={product.id}
+              index={index}
               className="w-[72vw] shrink-0 snap-start sm:w-[280px]"
-              // Cards slide in from the right with an 80ms stagger, once each (no autoplay).
-              initial={reduced ? false : { opacity: 0, x: runDistance.enter }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true, amount: viewportAmount.cards }}
-              transition={{
-                duration: s(timing.shopIn),
-                ease: ease.outExpo,
-                delay: staggerDelay(index, runStagger.shopCards),
-              }}
             >
               <ProductCard
                 name={product.name}
@@ -283,7 +268,7 @@ export function ProductGallery({ categories, products, labels, shopHref }: Produ
                 position={index + 1}
                 total={state.data.length}
               />
-            </motion.li>
+            </Reveal>
           ))}
         </ul>
       );
@@ -322,7 +307,7 @@ export function ProductGallery({ categories, products, labels, shopHref }: Produ
               exit={{
                 opacity: 0,
                 y: 8,
-                transition: { duration: s(timing.shopOut), ease: ease.in },
+                transition: { duration: s(timing.shopOut), ease: ease.out },
               }}
             >
               {body}
@@ -332,14 +317,14 @@ export function ProductGallery({ categories, products, labels, shopHref }: Produ
         {state.status === "ready" ? (
           // Carousel row: progress bar plus the previous and next buttons (audit issue 25 moved
           // them here from the category row).
-          <div className="container-page mt-2 flex items-center gap-4">
+          <div className="container-page flex items-center gap-4">
             <div
               aria-hidden="true"
-              className="h-0.5 min-w-0 flex-1 overflow-hidden rounded-full bg-slate-200"
+              className="h-0.5 min-w-0 flex-1 overflow-hidden rounded-full bg-line"
             >
               <div
                 ref={progressRef}
-                className="h-full w-full origin-left bg-navy-950"
+                className="h-full w-full origin-left bg-fg"
                 style={{ transform: "scaleX(0.04)" }}
               />
             </div>
@@ -352,7 +337,7 @@ export function ProductGallery({ categories, products, labels, shopHref }: Produ
                 onClick={() => {
                   scrollByCards(-1);
                 }}
-                className="flex size-11 items-center justify-center rounded-full border border-navy-950/20 text-navy-950 transition-colors duration-200 hover:border-bright-gold hover:text-bright-gold disabled:pointer-events-none disabled:opacity-40"
+                className="flex size-11 items-center justify-center rounded-full border border-line-strong bg-raised text-fg transition-colors duration-150 ease-out hover:border-input hover:bg-subtle active:bg-subtle disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <ArrowLeft aria-hidden="true" size={18} strokeWidth={ICON_STROKE} />
               </button>
@@ -364,7 +349,7 @@ export function ProductGallery({ categories, products, labels, shopHref }: Produ
                 onClick={() => {
                   scrollByCards(1);
                 }}
-                className="flex size-11 items-center justify-center rounded-full border border-navy-950/20 text-navy-950 transition-colors duration-200 hover:border-bright-gold hover:text-bright-gold disabled:pointer-events-none disabled:opacity-40"
+                className="flex size-11 items-center justify-center rounded-full border border-line-strong bg-raised text-fg transition-colors duration-150 ease-out hover:border-input hover:bg-subtle active:bg-subtle disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <ArrowRight aria-hidden="true" size={18} strokeWidth={ICON_STROKE} />
               </button>
