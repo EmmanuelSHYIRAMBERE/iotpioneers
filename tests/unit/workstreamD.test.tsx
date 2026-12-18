@@ -1,59 +1,46 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { Footer } from "@/components/layout/Footer";
-import { PathTableSection } from "@/components/sections/PathTableSection";
+import { PathsSection } from "@/components/sections/PathsSection";
 import { FeatureList } from "@/components/ui/FeatureList";
-import { pathNeeds, pathOfferings } from "@/content/pathTable";
+import { pathCards, pathHeading } from "@/content/pathTable";
 import { socialLinks } from "@/content/social";
 import { Activity, Plug } from "lucide-react";
 
-describe("PathTableSection (Which do you need?)", () => {
-  it("renders a real table with a caption, column and row headers", () => {
-    render(<PathTableSection />);
-    const table = screen.getByRole("table", { name: /Which IoT Pioneers offering fits each need/ });
-    const columnHeaders = within(table).getAllByRole("columnheader");
-    // "What you need" plus one column per offering.
-    expect(columnHeaders).toHaveLength(pathOfferings.length + 1);
-    for (const offering of pathOfferings) {
-      expect(within(table).getByRole("columnheader", { name: offering.name })).toBeInTheDocument();
-    }
-    for (const need of pathNeeds) {
-      expect(within(table).getByRole("rowheader", { name: need.label })).toBeInTheDocument();
+// The comparison table these tests used to cover became three choice cards in the second
+// improvement pass; the same guarantees are checked on the cards.
+describe("PathsSection (Which do you need?)", () => {
+  it("offers one card per offering as a labelled radio group, nothing chosen at first", () => {
+    render(<PathsSection />);
+    const group = screen.getByRole("group", { name: pathHeading.groupLabel });
+    expect(within(group).getAllByRole("radio")).toHaveLength(pathCards.length);
+    for (const card of pathCards) {
+      expect(within(group).getByRole("radio", { name: card.title })).not.toBeChecked();
     }
   });
 
-  it("marks every cell Yes or No in text, never with crosses or ratings", () => {
-    render(<PathTableSection />);
-    const table = screen.getByRole("table");
-    const cells = within(table)
-      .getAllByRole("cell")
-      .filter((cell) => !cell.querySelector("a"));
-    expect(cells).toHaveLength(pathNeeds.length * pathOfferings.length);
-    for (const cell of cells) expect(["Yes", "No"]).toContain(cell.textContent);
-    const yes = cells.filter((cell) => cell.textContent === "Yes").length;
-    expect(yes).toBe(pathOfferings.reduce((sum, offering) => sum + offering.serves.length, 0));
+  it("chooses a card from a click on its heading, one card at a time", async () => {
+    const user = userEvent.setup();
+    render(<PathsSection />);
+    const [first, second] = pathCards;
+    if (!first || !second) throw new Error("Expected at least two path cards");
+    await user.click(screen.getByText(first.title));
+    expect(screen.getByRole("radio", { name: first.title })).toBeChecked();
+    await user.click(screen.getByText(second.title));
+    expect(screen.getByRole("radio", { name: second.title })).toBeChecked();
+    expect(screen.getByRole("radio", { name: first.title })).not.toBeChecked();
   });
 
   it("gives every CTA an accessible name that names its destination", () => {
-    render(<PathTableSection />);
-    for (const offering of pathOfferings) {
-      const links = screen.getAllByRole("link", { name: new RegExp(offering.ctaAccessibleName) });
-      // One in the table footer, one on the mobile card.
-      expect(links).toHaveLength(2);
-      for (const link of links) expect(link).toHaveAttribute("href", offering.href);
+    render(<PathsSection />);
+    for (const card of pathCards) {
+      const name = card.external
+        ? `${card.ctaAccessibleName} (opens in a new tab)`
+        : card.ctaAccessibleName;
+      expect(screen.getByRole("link", { name })).toHaveAttribute("href", card.href);
     }
     expect(screen.queryByRole("link", { name: /^learn more$/i })).toBeNull();
-  });
-
-  it("renders one mobile card per offering listing only the needs it serves", () => {
-    render(<PathTableSection />);
-    const list = screen.getByRole("list", { name: /Which IoT Pioneers offering fits each need/ });
-    expect(list).toHaveClass("md:hidden");
-    const cards = within(list).getAllByRole("heading", { level: 3 });
-    expect(cards.map((card) => card.textContent)).toEqual(pathOfferings.map((o) => o.name));
-    const table = screen.getByRole("table");
-    // The table wrapper is hidden below md, so only one version is exposed at any width.
-    expect(table.closest(".hidden.md\\:block")).not.toBeNull();
   });
 });
 
