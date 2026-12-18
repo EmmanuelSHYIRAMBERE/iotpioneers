@@ -36,7 +36,8 @@ export interface DemoDataState {
 export function useDemoData(
   seed: number,
   running: boolean,
-  tickMs = timing.dataTick,
+  // Annotated: inferred from the `as const` default, the type would be the literal 2000 alone.
+  tickMs: number = timing.dataTick,
 ): DemoDataState {
   const [range, setRange] = useState<DemoRange>("1H");
   const rangeRef = useRef<DemoRange>("1H");
