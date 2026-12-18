@@ -11,7 +11,7 @@ import { DataHubShowcase } from "@/components/sections/DataHubShowcase";
 import { FaqSection } from "@/components/sections/FaqSection";
 import { HeroSection } from "@/components/sections/HeroSection";
 import { PartnersSection } from "@/components/sections/PartnersSection";
-import { PathTableSection } from "@/components/sections/PathTableSection";
+import { PathsSection } from "@/components/sections/PathsSection";
 import { ProcessSection } from "@/components/sections/ProcessSection";
 import { ShopShowcase } from "@/components/sections/ShopShowcase";
 import { SolutionsIndex } from "@/components/sections/SolutionsIndex";
@@ -30,7 +30,7 @@ import { WhySection } from "@/components/sections/WhySection";
  * 7. How we work (#process): three steps on a connecting line.
  * 8. IoTDataHub (#iotdatahub): the product showcase, a dark stage with the scroll story.
  * 9. Shop (#shop): the hardware catalogue.
- * 10. Which do you need? (#paths): the offering comparison table.
+ * 10. Which do you need? (#paths): three offering cards to choose from.
  * 11. FAQ (#faq).
  * 12. Contact (#contact): the closing CTA banner, bridging into the footer.
  *
@@ -59,7 +59,7 @@ export default function HomePage() {
         <ProcessSection />
         <DataHubShowcase />
         <ShopShowcase />
-        <PathTableSection />
+        <PathsSection />
         <FaqSection />
         <ContactSection />
       </main>

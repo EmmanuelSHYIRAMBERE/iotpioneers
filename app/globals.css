@@ -599,7 +599,8 @@
   }
 
   /*
-   * Card top bar (FeatureList): a 2px gold bar that grows from the left on hover and focus within.
+   * Card top bar (FeatureList, the "Which do you need?" cards): a 2px gold bar that grows from the
+   * left on hover and focus within, and stays up on a chosen card (data-selected).
    */
   .card-topbar {
     position: relative;
@@ -617,7 +618,8 @@
     pointer-events: none;
     z-index: 1;
   }
-  .card-topbar:focus-within::before {
+  .card-topbar:focus-within::before,
+  .card-topbar[data-selected]::before {
     transform: scaleX(1);
   }
   @media (hover: hover) and (pointer: fine) {

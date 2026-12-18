@@ -254,18 +254,24 @@ export interface FaqItem extends Verifiable {
   answer: string;
 }
 
-export interface PathNeed {
-  id: string;
-  label: string;
-}
-
-/** A column of the "Which do you need?" table: one of IoT Pioneers' own offerings. */
-export interface PathOffering extends Verifiable {
+/**
+ * A "Which do you need?" card: one of IoT Pioneers' own offerings (second improvement pass; it
+ * replaces the comparison table's PathNeed rows and PathOffering columns).
+ */
+export interface PathCard extends Verifiable {
   id: "engineering" | "iotdatahub" | "shop";
+  /** The offering's name, shown as a small label above the heading. */
   name: string;
-  /** Need ids this offering serves. */
-  serves: readonly string[];
+  /** Outcome-led heading (the former table row). */
+  title: string;
+  /** Who the offering suits, after the heading's "Best for" label. */
+  bestFor: string;
+  /** Two or three benefits, each taken from copy already on the site. */
+  benefits: readonly string[];
+  /** One more line, revealed when the card is hovered, focused or chosen (always shown on phones). */
+  detail: string;
   ctaLabel: string;
+  /** The CTA's accessible name: it names the destination ("(opens in a new tab)" is added). */
   ctaAccessibleName: string;
   href: string;
   external: boolean;

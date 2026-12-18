@@ -51,6 +51,31 @@ export const productEntrySchema = verifiableSchema.extend({
   ctaLabel: z.string().min(1),
 });
 
+/**
+ * A "Which do you need?" card. An internal CTA must be a section anchor; an external one an https
+ * URL (it opens in a new tab).
+ */
+export const pathCardSchema = verifiableSchema
+  .extend({
+    id: z.enum(["engineering", "iotdatahub", "shop"]),
+    name: visibleString,
+    title: visibleString,
+    bestFor: visibleString,
+    benefits: z.array(visibleString).min(2).max(3),
+    detail: visibleString,
+    ctaLabel: visibleString,
+    ctaAccessibleName: visibleString,
+    href: z.string().min(2),
+    external: z.boolean(),
+  })
+  .refine(
+    (card) =>
+      card.external
+        ? httpsUrl.safeParse(card.href).success
+        : sectionHref.safeParse(card.href).success,
+    "Internal CTAs link to a #section; external CTAs to an https URL",
+  );
+
 export const solutionSchema = verifiableSchema.extend({
   id: z.string().min(1),
   index: z.string().regex(/^\d{2}$/),
@@ -217,24 +242,16 @@ export const contentSchemas: Record<string, z.ZodType> = {
     eyebrow: z.string().min(1),
     title: z.string().min(1),
     lead: visibleString,
-    caption: z.string().min(1),
-    needsHeader: z.string().min(1),
-    ctaRowLabel: z.string().min(1),
+    groupLabel: visibleString,
+    bestForLabel: visibleString,
   }),
-  "pathTable.pathNeeds": z.array(z.object({ id: z.string(), label: z.string().min(1) })).length(3),
-  "pathTable.pathOfferings": z
-    .array(
-      verifiableSchema.extend({
-        id: z.enum(["engineering", "iotdatahub", "shop"]),
-        name: z.string().min(1),
-        serves: z.array(z.string()),
-        ctaLabel: z.string().min(1),
-        ctaAccessibleName: z.string().min(1),
-        href: z.string().min(1),
-        external: z.boolean(),
-      }),
-    )
-    .length(3),
+  "pathTable.pathCards": z
+    .array(pathCardSchema)
+    .length(3)
+    .refine(
+      (cards) => new Set(cards.map((card) => card.id)).size === cards.length,
+      "Each offering has exactly one card",
+    ),
   "social.socialLinks": z.array(socialLinkSchema),
   "partners.partnersHeading": verifiableSchema.extend({
     eyebrow: z.string().min(1),
