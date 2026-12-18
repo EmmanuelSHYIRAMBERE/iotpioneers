@@ -33,6 +33,11 @@ export interface ProductCardProps {
  * with a stronger shadow over 200ms (`.card-lift`). The square image box is sized before the
  * image loads, so nothing shifts. The link's accessible name reads "View <full product name> in
  * the IoT Pioneers Shop" while the visible line stays "View in shop" (audit issue 27).
+ *
+ * Image treatment (second improvement pass): every picture fills its square. Product photos
+ * (shot on white) sit on a white plate that continues their own background, in both themes, so
+ * they no longer read as a white tile inside a grey one; illustrative stock photos cover the
+ * square; the drawn fallback keeps the neutral plate its strokes are drawn for.
  */
 export function ProductCard({
   name,
@@ -59,7 +64,12 @@ export function ProductCard({
         draggable={false}
         className="group/card card-lift flex h-full flex-col rounded-lg border border-line bg-raised p-4 shadow-sm hover:border-line-strong"
       >
-        <span className="relative block aspect-square overflow-hidden rounded-md bg-subtle">
+        <span
+          className={cn(
+            "relative block aspect-square overflow-hidden rounded-md",
+            image ? "bg-white" : "bg-subtle",
+          )}
+        >
           {stock?.src ? (
             <Image
               src={stock.src}
@@ -72,7 +82,7 @@ export function ProductCard({
               draggable={false}
             />
           ) : (
-            <span className="absolute inset-[12%] block">
+            <span className={cn("absolute block", image ? "inset-[6%]" : "inset-[12%]")}>
               {image ? (
                 <Image
                   src={image.src}
@@ -107,9 +117,10 @@ export function ProductCard({
         <span className="mt-auto flex items-center gap-1 pt-4 text-small font-medium text-accent-text">
           <span>
             {/* Spaces sit outside the hidden spans: accessible name computation trims text at
-                element edges, which would run the words together. */}
+                element edges, which would run the words together. They are ordinary spaces, so
+                around the (out of flow) hidden spans they collapse to one: "View in shop". */}
             View <span className="sr-only">{name}</span> in{" "}
-            <span className="sr-only">the IoT Pioneers</span>&nbsp;shop{" "}
+            <span className="sr-only">the IoT Pioneers</span> shop{" "}
             <span className="sr-only">
               (opens in a new tab), product {position} of {total}
             </span>

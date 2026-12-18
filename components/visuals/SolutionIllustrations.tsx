@@ -25,6 +25,8 @@ interface Label {
   x: number;
   y: number;
   text: string;
+  /** Text anchor at x (default "start"); "middle" centres a label under its shape. */
+  anchor?: "start" | "middle" | "end";
 }
 
 interface Drawing {
@@ -156,7 +158,9 @@ const DRAWINGS: Record<IllustrationKey, Drawing> = {
       { x: 40, y: 138, text: "SENSOR" },
       { x: 172, y: 186, text: "IF" },
       { x: 284, y: 186, text: "THEN" },
-      { x: 392, y: 236, text: "ACTUATOR" },
+      // Centred under the actuator (cx 418): starting at x 392 it ran past the viewBox edge
+      // (x 466) and was clipped.
+      { x: 418, y: 236, text: "ACTUATOR", anchor: "middle" },
     ],
   },
   integration: {
@@ -261,6 +265,7 @@ export function SolutionIllustration({
           key={label.text}
           x={label.x}
           y={label.y}
+          textAnchor={label.anchor ?? "start"}
           className={cn(
             "tabular font-sans text-[13px] tracking-[0.12em]",
             dark ? "fill-neutral-50" : "fill-neutral-600",

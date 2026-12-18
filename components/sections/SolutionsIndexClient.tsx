@@ -25,12 +25,14 @@ function pad(value: number): string {
 }
 
 /**
- * The capability panel: a navy frame with the capability photo at full colour under a navy
- * gradient (60% at the top, 90% at the bottom, so every text pair passes AA; measurements in
- * docs/05), a header row (FIG, name, progress), the line drawing in gold and cyan with travelling
- * packets, and the deliverables as gold outline tags. A `.theme-dark` region: it is navy in both
- * themes, so its tokens resolve to their dark values. Decorative here: the list beside it carries
- * the same content for assistive technology.
+ * The capability panel: a navy frame with the capability photo as a cool monochrome texture (35%
+ * grayscale over the brand navy, so it never turns muddy) under a light navy vignette, a header
+ * row (FIG, name, progress) and the line drawing in gold and cyan with travelling packets. The
+ * header text stays above 4.5:1 even over a white pixel (35% white over navy is about #606470, and
+ * the vignette darkens the top further). The deliverables show once, as the tags beside the panel
+ * (second improvement pass: the panel's own gold tags repeated them, amber on grey, below AA). A
+ * `.theme-dark` region: navy in both themes, so its tokens resolve to their dark values.
+ * Decorative here: the text beside it carries the same content for assistive technology.
  */
 function CapabilityPanel({
   solution,
@@ -53,7 +55,7 @@ function CapabilityPanel({
       aria-hidden="true"
       data-capability-panel={solution.id}
       className={cn(
-        "theme-dark relative isolate flex flex-col overflow-hidden rounded-lg border border-line bg-raised text-fg shadow-lg",
+        "theme-dark relative isolate flex flex-col overflow-hidden rounded-lg border border-line bg-neutral-950 text-fg shadow-lg",
         className,
       )}
     >
@@ -63,10 +65,10 @@ function CapabilityPanel({
           alt=""
           fill
           sizes="(min-width: 1024px) 40vw, 100vw"
-          className="-z-20 object-cover"
+          className="-z-20 object-cover opacity-35 grayscale"
         />
       ) : null}
-      <div className="absolute inset-0 -z-10 bg-linear-to-b from-neutral-950/60 via-neutral-950/70 to-neutral-950/90" />
+      <div className="absolute inset-0 -z-10 bg-linear-to-b from-neutral-950/60 via-neutral-950/10 to-neutral-950/50" />
 
       <div className="flex items-center justify-between gap-4 px-6 pt-6">
         <p className="label min-w-0 truncate text-fg">
@@ -90,7 +92,7 @@ function CapabilityPanel({
         </div>
       </div>
 
-      <div className="flex min-h-0 flex-1 items-center justify-center px-6 py-4">
+      <div className="flex min-h-0 flex-1 items-center justify-center px-6 pt-4 pb-6">
         <SolutionIllustration
           kind={solution.illustration}
           tone="dark"
@@ -99,17 +101,6 @@ function CapabilityPanel({
           className="max-h-full"
         />
       </div>
-
-      <ul className="flex flex-wrap gap-2 px-6 pb-6">
-        {solution.deliverables.map((item) => (
-          <li
-            key={item}
-            className="inline-flex min-h-8 items-center rounded-full border border-accent/60 px-4 text-small text-accent-text"
-          >
-            {item}
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }
